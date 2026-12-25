@@ -163,6 +163,31 @@ test('imports a Crowdcube download as it is', async ({ page }) => {
   await expect(page.getByTestId('company-row')).toHaveCount(2);
 });
 
+test('imports a Wefunder download as it is', async ({ page }) => {
+  await page.goto('/import');
+  await chooseCsv(page, fixture('wefunder.csv'));
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toHaveText('New3Changed0Already imported0With errors0');
+  await expect(page.getByText('amounts are in US dollars')).toBeVisible();
+  await page.getByRole('button', { name: 'Import 3 investments' }).click();
+  await expect(page.getByTestId('company-row')).toHaveCount(3);
+  // 1,500 and 250 are still held, and the exit returned 200 + 300.
+  await expect(page.getByTestId('list-totals')).toContainText(
+    'US$1,850.00 now, US$1,800.00 invested',
+  );
+});
+
+test('keeps the investments of one platform when the file of another is added', async ({ page }) => {
+  await page.goto('/import');
+  await chooseCsv(page, fixture('wefunder.csv'));
+  await page.getByRole('button', { name: 'Import 3 investments' }).click();
+  await openTab(page, 'Settings');
+  await page.getByRole('button', { name: 'Import a CSV file' }).click();
+  await chooseCsv(page, fixture('crowdcube.csv'));
+  await page.getByRole('button', { name: 'Import 2 investments' }).click();
+  await expect(page.getByTestId('company-row')).toHaveCount(5);
+});
+
 test('imports a file after a preview, and never adds a row twice', async ({ page }) => {
   await loadDemo(page);
   await openTab(page, 'Settings');
