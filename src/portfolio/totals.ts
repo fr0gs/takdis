@@ -17,20 +17,21 @@ export interface Money {
   proceeds: number;
 }
 
-export interface PlatformShare extends Money {
+export interface PlatformShare {
   platform: Platform;
   companies: number;
-}
-
-export interface MoneyGroup extends Money {
-  platforms: PlatformShare[];
+  /** One total per currency that was paid, never converted. */
+  amounts: Money[];
+  /** The part of the whole current value, from 0 to 1. Null when there is no single total. */
+  share: number | null;
 }
 
 export interface Summary {
   companies: number;
-  /** One EUR group once every rate is known, otherwise one group per currency. */
-  groups: MoneyGroup[];
-  /** Currencies in the portfolio that still need a rate before EUR totals can be shown. */
+  /** One total in the chosen currency, or one per currency while a rate for that is missing. */
+  totals: Money[];
+  platforms: PlatformShare[];
+  /** Currencies that still need a rate before there can be one total in the chosen currency. */
   missingRates: ForeignCurrency[];
   /** Rounds still held that have no current value, so they count as what was paid for them. */
   valuedAtCost: number;
@@ -47,12 +48,24 @@ export function isValuedAtCost(investment: Investment): boolean {
   return held && investment.currentValue === null;
 }
 
-export function missingRates(investments: readonly Investment[], rates: Rates): ForeignCurrency[] {
+/** Rates are in euros, so converting pounds to dollars needs both of them. */
+export function missingRates(
+  investments: readonly Investment[],
+  rates: Rates,
+  to: Currency = 'EUR',
+): ForeignCurrency[] {
+  const used = new Set([to, ...investments.map((investment) => investment.currency)]);
+  if (used.size === 1) return []; // nothing to convert
   return CURRENCIES.filter(
     (currency): currency is ForeignCurrency =>
-      currency !== 'EUR' &&
-      rates[currency] === undefined &&
-      investments.some((investment) => investment.currency === currency),
+      currency !== 'EUR' && rates[currency] === undefined && used.has(currency),
+  );
+}
+
+/** EUR, unless only another currency can show one total: pounds alone need no rate in GBP. */
+export function defaultCurrency(investments: readonly Investment[], rates: Rates): Currency {
+  return (
+    CURRENCIES.find((currency) => missingRates(investments, rates, currency).length === 0) ?? 'EUR'
   );
 }
 
@@ -76,13 +89,20 @@ function add(
 }
 
 /**
- * Totals in EUR when `rates` is given, otherwise one total per currency. Decide once for the whole
- * portfolio with `eurRates`, so that every screen shows the same currency.
+ * One total when `rates` is given, otherwise one per currency. Decide once for the whole portfolio,
+ * with `eurRates` or `missingRates`, so that a screen never mixes the two.
  */
-export function totalMoney(investments: readonly Investment[], rates: Rates | null): Money[] {
+export function totalMoney(
+  investments: readonly Investment[],
+  rates: Rates | null,
+  to: Currency = 'EUR',
+): Money[] {
   if (rates) {
+    const euros = (currency: Currency) => (currency === 'EUR' ? 1 : rates[currency]!);
     return [
-      add('EUR', investments, (amount, from) => (from === 'EUR' ? amount : amount * rates[from]!)),
+      add(to, investments, (amount, from) =>
+        from === to ? amount : (amount * euros(from)) / euros(to),
+      ),
     ];
   }
   return CURRENCIES.map((currency) => investments.filter((i) => i.currency === currency))
@@ -95,24 +115,32 @@ export function eurRates(investments: readonly Investment[], rates: Rates): Rate
   return missingRates(investments, rates).length === 0 ? rates : null;
 }
 
-export function summarize(investments: readonly Investment[], rates: Rates): Summary {
-  const usable = eurRates(investments, rates);
-  const groups = totalMoney(investments, usable).map((total): MoneyGroup => {
-    const inGroup = usable
-      ? investments
-      : investments.filter((investment) => investment.currency === total.currency);
-    const platforms = PLATFORMS.flatMap((platform) => {
-      const rounds = inGroup.filter((investment) => investment.platform === platform);
-      return totalMoney(rounds, usable)
-        .slice(0, rounds.length > 0 ? 1 : 0)
-        .map((money) => ({ ...money, platform, companies: groupByCompany(rounds).length }));
-    });
-    return { ...total, platforms };
+export function summarize(
+  investments: readonly Investment[],
+  rates: Rates,
+  currency: Currency,
+): Summary {
+  const missing = missingRates(investments, rates, currency);
+  const usable = missing.length === 0 ? rates : null;
+  const totals = investments.length > 0 ? totalMoney(investments, usable, currency) : [];
+  const whole = totals.length === 1 ? totals[0]!.value : 0;
+  const platforms = PLATFORMS.flatMap((platform): PlatformShare[] => {
+    const rounds = investments.filter((investment) => investment.platform === platform);
+    if (rounds.length === 0) return [];
+    return [
+      {
+        platform,
+        companies: groupByCompany(rounds).length,
+        amounts: totalMoney(rounds, null),
+        share: whole > 0 ? totalMoney(rounds, usable, currency)[0]!.value / whole : null,
+      },
+    ];
   });
   return {
     companies: groupByCompany(investments).length,
-    groups: investments.length > 0 ? groups : [],
-    missingRates: missingRates(investments, rates),
+    totals,
+    platforms,
+    missingRates: missing,
     valuedAtCost: investments.filter(isValuedAtCost).length,
   };
 }

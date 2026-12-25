@@ -17,6 +17,10 @@ name: Totals in EUR are still there after the app is closed
 - tapOn:
     id: tab-overview
 - assertVisible: €9,783.00
+# The dropdown is Android's own, so the browser tests don't cover it.
+- tapOn: Currency of the totals, EUR
+- tapOn: GBP
+- assertVisible: £8,152.50
 - stopApp
 - launchApp
 - assertVisible: €9,783.00

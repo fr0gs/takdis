@@ -13,27 +13,59 @@ test('an empty portfolio offers an import and demo data', async ({ page }) => {
   await loadDemo(page);
 });
 
-test('shows one total per currency until both rates are known, then one in EUR', async ({ page }) => {
+test('shows one section, with a total per currency until both rates are known', async ({ page }) => {
   await loadDemo(page);
-  await expect(page.getByTestId('totals-EUR')).toContainText('€4,464.00');
-  await expect(page.getByTestId('totals-GBP')).toContainText('£2,445.00');
-  await expect(page.getByTestId('totals-USD')).toContainText('US$2,650.00');
-  await expect(page.getByText('enter a rate for GBP and USD')).toBeVisible();
+  const totals = page.getByTestId('totals');
+  await expect(totals).toHaveCount(1);
+  await expect(totals).toContainText('€4,464.00£2,445.00US$2,650.00');
+  await expect(totals).toContainText('To see one total in EUR, enter a rate for GBP and USD.');
 
   await saveRates(page, { GBP: '1,2', USD: '0.9' });
   await expect(page.getByText('Rates saved.')).toBeVisible();
   await openTab(page, 'Overview');
 
-  const total = page.getByTestId('totals-EUR');
-  await expect(total).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
-  await expect(total).toContainText('Total invested€8,835.00');
-  await expect(total).toContainText('Received€1,836.00');
-  await expect(total).toContainText('+€2,784.00 (+31.5%)');
-  await expect(total.getByTestId('split-crowdcube')).toContainText('3 companies€4,110.00');
-  await expect(total.getByTestId('split-republic_europe')).toContainText('5 companies€3,288.00');
-  await expect(total.getByTestId('split-wefunder')).toContainText('4 companies€2,385.00');
-  await expect(page.getByTestId('totals-GBP')).toHaveCount(0);
+  await expect(totals).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
+  await expect(totals).toContainText('Total invested€8,835.00');
+  await expect(totals).toContainText('Received€1,836.00');
+  await expect(totals).toContainText('+€2,784.00 (+31.5%)');
+  await expect(totals).not.toContainText('enter a rate');
   await expect(page.getByText('Companies11')).toBeVisible();
+});
+
+test('the dropdown changes the currency of the total, not of the investments', async ({ page }) => {
+  await loadDemo(page);
+  await saveRates(page, { GBP: '1.2', USD: '0.9' });
+  await expect(page.getByText('Rates saved.')).toBeVisible();
+  await openTab(page, 'Overview');
+
+  const totals = page.getByTestId('totals');
+  const currency = page.getByRole('combobox', { name: 'Currency of the totals' });
+  await expect(currency).toHaveValue('EUR');
+  await expect(currency.getByRole('option')).toHaveText(['EUR', 'GBP', 'USD']);
+  for (const [choice, value, invested] of [
+    ['EUR', '€9,783.00', '€8,835.00'],
+    ['GBP', '£8,152.50', '£7,362.50'],
+    ['USD', 'US$10,870.00', 'US$9,816.67'],
+  ] as const) {
+    await currency.selectOption(choice);
+    await expect(totals).toContainText(value);
+    await expect(totals).toContainText(`Total invested${invested}`);
+    await expect(totals).toContainText('(+31.5%)');
+    await expect(totals.getByTestId('split-crowdcube')).toHaveText(
+      'Crowdcube3 companies · 42%€1,536.00€1,450.00 invested£2,145.00£1,250.00 invested',
+    );
+    await expect(totals.getByTestId('split-republic_europe')).toHaveText(
+      'Republic Europe5 companies · 34%€2,928.00€2,750.00 invested£300.00£700.00 invested',
+    );
+    await expect(totals.getByTestId('split-wefunder')).toHaveText(
+      'Wefunder4 companies · 24%US$2,650.00US$2,550.00 invested',
+    );
+  }
+
+  // The choice is still there after looking at another tab.
+  await openTab(page, 'Investments');
+  await openTab(page, 'Overview');
+  await expect(totals).toContainText('US$10,870.00');
 });
 
 test('refuses a rate that is not a number', async ({ page }) => {
