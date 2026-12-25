@@ -64,6 +64,13 @@ describe.each([
     expect(saved.find((item) => item.id === real[0]!.id)?.currentValue).toBe(9.99);
   });
 
+  test('remembers which fields were set by hand', async () => {
+    const storage = create();
+    const changed = { ...real[0]!, shares: 12, edited: ['date' as const, 'shares' as const] };
+    await storage.saveInvestments([changed, real[1]!], { removeDemo: false });
+    expect(await storage.getInvestments()).toEqual(expect.arrayContaining([changed, real[1]]));
+  });
+
   test('removes demo data without touching real data', async () => {
     const storage = create();
     await storage.saveInvestments(demo, { removeDemo: false });
@@ -104,11 +111,38 @@ describe('sqlite storage only', () => {
 
   test('keeps rates typed in an older version, without a date', async () => {
     const db = new DatabaseSync(':memory:');
-    db.exec(`CREATE TABLE rates (currency TEXT PRIMARY KEY NOT NULL, euros REAL NOT NULL);
+    db.exec(`CREATE TABLE investments (id TEXT PRIMARY KEY NOT NULL, date TEXT NOT NULL);
+      CREATE TABLE rates (currency TEXT PRIMARY KEY NOT NULL, euros REAL NOT NULL);
       INSERT INTO rates VALUES ('GBP', 1.15);
       PRAGMA user_version = 1;`);
     const storage = createSqliteStorage(async () => nodeDatabase(db));
     expect(await storage.getRates()).toEqual({ rates: { GBP: 1.15 }, date: null, fetchedAt: null });
+  });
+
+  test('adds the columns for hand changes to investments that are already there', async () => {
+    const db = new DatabaseSync(':memory:');
+    // The database as the last release left it.
+    db.exec(`CREATE TABLE investments (id TEXT PRIMARY KEY NOT NULL, platform TEXT NOT NULL,
+        company TEXT NOT NULL, industry TEXT NOT NULL, country TEXT NOT NULL, date TEXT NOT NULL,
+        instrument TEXT NOT NULL, currency TEXT NOT NULL, amountInvested REAL NOT NULL, shares REAL,
+        sharePrice REAL, currentValue REAL, valuationDate TEXT, status TEXT NOT NULL, proceeds REAL,
+        isDemo INTEGER NOT NULL);
+      CREATE TABLE rates (currency TEXT PRIMARY KEY NOT NULL, euros REAL NOT NULL, date TEXT,
+        fetchedAt INTEGER);
+      INSERT INTO investments VALUES ('old', 'wefunder', 'Accordion Test Orchard', '', '',
+        '2025-03-12', '', 'USD', 100, NULL, NULL, 100, NULL, 'active', NULL, 0);
+      PRAGMA user_version = 2;`);
+    const storage = createSqliteStorage(async () => nodeDatabase(db));
+    const [investment] = await storage.getInvestments();
+    expect(investment).toMatchObject({
+      id: 'old',
+      amountInvested: 100,
+      date: '2025-03-12',
+      downloadDate: '2025-03-12',
+      edited: [],
+    });
+    await storage.saveInvestments([{ ...investment!, edited: ['date'] }], { removeDemo: false });
+    expect((await storage.getInvestments())[0]?.edited).toEqual(['date']);
   });
 
   test('refuses data from a newer version of the app', async () => {

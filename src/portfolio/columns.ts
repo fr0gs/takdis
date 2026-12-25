@@ -1,6 +1,6 @@
 import { formatCsvNumber } from './numbers';
 import { stringifyCsv } from './csv';
-import { PLATFORM_LABELS, type Investment } from './types';
+import { PLATFORM_LABELS, type EditableField, type Investment } from './types';
 
 /** The CSV columns, in order. Import, export and the template all use this list. */
 export const COLUMNS = [
@@ -18,6 +18,8 @@ export const COLUMNS = [
   'valuation_date',
   'status',
   'proceeds',
+  'download_date',
+  'hand_edited',
 ] as const;
 export type Column = (typeof COLUMNS)[number];
 
@@ -28,6 +30,23 @@ export const REQUIRED_COLUMNS = [
   'currency',
   'amount_invested',
 ] as const satisfies readonly Column[];
+
+/** The column of each field that can be changed by hand. */
+export const EDITABLE_COLUMNS = {
+  industry: 'industry',
+  country: 'country',
+  date: 'date',
+  instrument: 'instrument',
+  shares: 'shares',
+  sharePrice: 'share_price',
+  currentValue: 'current_value',
+  valuationDate: 'valuation_date',
+  status: 'status',
+  proceeds: 'proceeds',
+} as const satisfies Record<EditableField, Column>;
+
+/** In `download_date`: the download has no date. An empty cell means the same date as `date`. */
+export const NO_DOWNLOAD_DATE = 'unknown';
 
 const number = (value: number | null) => (value === null ? '' : formatCsvNumber(value));
 
@@ -46,12 +65,19 @@ const WRITERS: Record<Column, (investment: Investment) => string> = {
   valuation_date: (i) => i.valuationDate ?? '',
   status: (i) => i.status,
   proceeds: (i) => number(i.proceeds),
+  download_date: (i) => i.downloadDate || NO_DOWNLOAD_DATE,
+  hand_edited: (i) => i.edited.map((field) => EDITABLE_COLUMNS[field]).join(' '),
 };
+
+/** An investment as the text of one column, the way an export writes it. */
+export function csvCell(investment: Investment, column: Column): string {
+  return WRITERS[column](investment);
+}
 
 export function exportCsv(investments: readonly Investment[]): string {
   return stringifyCsv([
     COLUMNS,
-    ...investments.map((investment) => COLUMNS.map((column) => WRITERS[column](investment))),
+    ...investments.map((investment) => COLUMNS.map((column) => csvCell(investment, column))),
   ]);
 }
 

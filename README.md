@@ -26,10 +26,33 @@ The first line names the columns. Settings has a blank template with all of them
 | `current_value`, `valuation_date` | | Without a value, the amount paid counts |
 | `status` | | `active` (when empty), `partially_exited`, `exited`, `written_off` |
 | `proceeds` | | Money already received |
+| `download_date`, `hand_edited` | | Written by the export. Leave them as they are |
 
 Importing the same file again adds nothing twice. A row is the same investment when its platform,
 company, date, currency and amount are the same; the other columns are updated. For Republic
 Europe, an empty date matches any date, so a date can be filled in later.
+
+## Changing an investment by hand
+
+Open a company and tap **Edit** on a round. Date, shares, share price, instrument, current value,
+valuation date, status, money received, industry and country can be changed, with the same checks as
+an import. Platform, company, currency and amount invested can't: they identify the purchase.
+
+What you change is marked **Set by hand**, and from then on:
+
+- **A platform's download never changes it**, also when a newer download says something else. The
+  import preview says what it left alone. A changed date is still the same purchase, so nothing is
+  added twice.
+- **A valuation date stays with its value.** If a download brings a new value for one that you did
+  not set, its old date is dropped.
+- **Your own CSV file wins**, being your correction: what it fills in differently replaces what is
+  stored and counts as set by hand too. An empty cell takes nothing away. The preview shows the
+  changes before anything is saved, so look there when importing an old export.
+
+The export has two columns for this. `download_date` is the date that the platform's download states
+(`unknown` when it has none), so that a date you change in a spreadsheet updates the investment
+instead of adding one. `hand_edited` lists what was set by hand. With both, deleting everything and
+importing the export brings it all back. Leave `download_date` empty on a row you add yourself.
 
 ## Crowdcube downloads
 

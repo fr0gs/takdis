@@ -34,6 +34,24 @@ export interface ExchangeRates {
   fetchedAt: number | null;
 }
 
+/**
+ * What can be changed by hand, in the order of the CSV columns. Platform, company, currency and
+ * amount invested can't: they identify the purchase.
+ */
+export const EDITABLE_FIELDS = [
+  'industry',
+  'country',
+  'date',
+  'instrument',
+  'shares',
+  'sharePrice',
+  'currentValue',
+  'valuationDate',
+  'status',
+  'proceeds',
+] as const;
+export type EditableField = (typeof EDITABLE_FIELDS)[number];
+
 /** One investment round: one row of the CSV. Dates are `YYYY-MM-DD`. */
 export interface Investment {
   /** Built from the facts of the purchase, so importing the same row again finds the same id. */
@@ -53,5 +71,12 @@ export interface Investment {
   valuationDate: string | null;
   status: Status;
   proceeds: number | null;
+  /**
+   * The date as the platform's download states it, '' when it has none. It stays when `date` is
+   * changed by hand, so that the next download still finds the investment.
+   */
+  downloadDate: string;
+  /** The fields that were set by hand. A platform's download leaves them as they are. */
+  edited: EditableField[];
   isDemo: boolean;
 }

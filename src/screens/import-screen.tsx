@@ -32,6 +32,8 @@ const FIELD_NAMES: Record<keyof Investment, string> = {
   valuationDate: 'valuation date',
   status: 'status',
   proceeds: 'proceeds',
+  downloadDate: 'the date in the download',
+  edited: 'what counts as set by hand',
   isDemo: 'demo',
 };
 
@@ -65,7 +67,7 @@ function PlannedRows({ title, rows }: { title: string; rows: PlannedRow[] }) {
   if (rows.length === 0) return null;
   return (
     <Section title={title}>
-      {rows.map(({ line, investment, warnings, changes }) => (
+      {rows.map(({ line, investment, warnings, changes, kept }) => (
         <View key={line} testID="planned-row">
           <Fact label={investment.company}>
             {formatMoney(investment.amountInvested, investment.currency)}
@@ -76,6 +78,11 @@ function PlannedRows({ title, rows }: { title: string; rows: PlannedRow[] }) {
               ? ` · Changes: ${changes.map((field) => FIELD_NAMES[field]).join(', ')}`
               : ''}
           </AppText>
+          {kept.length > 0 ? (
+            <AppText variant="small" tone="mutedText">
+              Keeps what you set by hand: {kept.map((field) => FIELD_NAMES[field]).join(', ')}
+            </AppText>
+          ) : null}
           {warnings.map((warning) => (
             <AppText key={warning} variant="small">
               Check: {warning}

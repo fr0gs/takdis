@@ -4,7 +4,7 @@ import { chooseCsv, expect, fixture, loadDemo, openTab, refreshRates, test } fro
 
 const COLUMNS =
   'platform,company,industry,country,date,instrument,currency,amount_invested,shares,' +
-  'share_price,current_value,valuation_date,status,proceeds';
+  'share_price,current_value,valuation_date,status,proceeds,download_date,hand_edited';
 
 test('an empty portfolio offers an import and demo data', async ({ page }) => {
   await page.goto('/');

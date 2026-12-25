@@ -1,0 +1,42 @@
+appId: com.fr0gs.portfolio.dev
+name: A change made by hand is still there after the app is closed
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- tapOn: Edit the round of.*
+# The emulator's locale decides how dates are shown, but not what the form holds.
+- tapOn: '2023-03-17'
+- eraseText
+- inputText: '2023-03-02'
+- hideKeyboard
+- tapOn: '960'
+- eraseText
+- inputText: '1000'
+- hideKeyboard
+# The last field, which the keyboard would cover if the screen didn't make room for it.
+- scrollUntilVisible:
+    element: Save
+- tapOn: Spain
+- eraseText
+- inputText: Portugal
+- assertVisible: Portugal
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save
+- tapOn: Save
+- assertVisible: Energy · Portugal
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- assertVisible: Energy · Portugal
+- scrollUntilVisible:
+    element: 1,000
+- tapOn: Edit the round of.*
+- assertVisible: '2023-03-02'
+- assertVisible: .*Set by hand
