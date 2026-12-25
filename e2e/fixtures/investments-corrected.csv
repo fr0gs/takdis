@@ -1,0 +1,4 @@
+platform;company;industry;country;date;instrument;currency;amount_invested;shares;share_price;current_value;valuation_date;status;proceeds
+Crowdcube;Zebra Test Kitchens;Food & drink;Spain;04/03/2021;Equity;EUR;1.234,56;100;12,3456;2.500,50;30/06/2025;active;
+Seedrs;Wobble Test Bikes;Mobility;Portugal;04/05/2022;Equity;EUR;500;;;;;active;
+Wefunder;Nonsense Test Labs;Health;Spain;28/02/2022;SAFE;EUR;100;;;;;active;

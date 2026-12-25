@@ -1,0 +1,15 @@
+appId: com.fr0gs.portfolio.dev
+name: The blank template is saved in a folder on the phone
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: Save a blank template
+- tapOn: Save a blank template
+# Android doesn't let apps save in the top folder, where the picker starts.
+- tapOn: Documents
+- tapOn: (?i)use this folder
+- tapOn: (?i)allow
+- assertVisible: Saved as portfolio-template.csv.

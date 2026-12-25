@@ -1,0 +1,174 @@
+import { Link, router } from 'expo-router';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { GainText } from '@/components/gain-text';
+import { Icon } from '@/components/icon';
+import { Divider } from '@/components/layout';
+import { statusesOf, platformsOf } from '@/portfolio/companies';
+import { applyFilters, countActiveFilters, NO_FILTERS, type CompanyMatch } from '@/portfolio/filters';
+import { formatMoney, plural } from '@/portfolio/format';
+import { eurRates, totalMoney } from '@/portfolio/totals';
+import { PLATFORM_LABELS, STATUS_LABELS, type Rates } from '@/portfolio/types';
+import { useFilters } from '@/state/filters-provider';
+import { usePortfolio } from '@/state/portfolio-provider';
+import { MAX_WIDTH, radius, spacing, TOUCH_SIZE, type, useTheme } from '@/theme';
+
+function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
+  const { company, rounds } = match;
+  const facts = [...platformsOf(rounds).map((id) => PLATFORM_LABELS[id]), company.industry, company.country];
+  const statuses = statusesOf(rounds).filter((status) => status !== 'active');
+  const count =
+    rounds.length < company.rounds.length
+      ? `${rounds.length} of ${plural(company.rounds.length, 'round')}`
+      : plural(rounds.length, 'round');
+  return (
+    <Link href={{ pathname: '/company/[company]', params: { company: company.key } }} asChild>
+      {/* `asChild` drops a style function, so the layout is on a view inside. */}
+      <Pressable testID="company-row">
+        {({ pressed }) => (
+          <View style={[styles.row, pressed && styles.pressed]}>
+            <View style={styles.rowText}>
+              <AppText variant="strong">{company.name}</AppText>
+              <AppText variant="small" tone="mutedText">
+                {facts.filter(Boolean).join(' · ')}
+              </AppText>
+              <AppText variant="small" tone="mutedText">
+                {[count, ...statuses.map((status) => STATUS_LABELS[status])].join(' · ')}
+              </AppText>
+            </View>
+            <View style={styles.rowMoney}>
+              {totalMoney(rounds, rates).map((money) => (
+                <View key={money.currency} style={styles.rowMoney}>
+                  <AppText variant="strong">{formatMoney(money.value, money.currency)}</AppText>
+                  <GainText money={money} variant="small" />
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </Pressable>
+    </Link>
+  );
+}
+
+function SearchAndFilters() {
+  const { colors } = useTheme();
+  const { filters, setFilters } = useFilters();
+  const active = countActiveFilters(filters);
+  return (
+    <View style={styles.controls}>
+      <View style={[styles.search, { backgroundColor: colors.surface }]}>
+        <Icon name="search" color={colors.mutedText} />
+        <TextInput
+          value={filters.query}
+          onChangeText={(query) => setFilters({ ...filters, query })}
+          aria-label="Search companies"
+          placeholder="Search companies"
+          placeholderTextColor={colors.mutedText}
+          autoCorrect={false}
+          returnKeyType="search"
+          style={[type.body, styles.input, { color: colors.text }]}
+        />
+        {filters.query ? (
+          <Pressable
+            role="button"
+            aria-label="Clear search"
+            hitSlop={spacing.md}
+            onPress={() => setFilters({ ...filters, query: '' })}
+          >
+            <Icon name="close" color={colors.mutedText} />
+          </Pressable>
+        ) : null}
+      </View>
+      <Button
+        title={active > 0 ? `Filters (${active})` : 'Filters'}
+        variant="secondary"
+        onPress={() => router.push('/filters')}
+      />
+    </View>
+  );
+}
+
+export function InvestmentsScreen() {
+  const { companies, investments, rates } = usePortfolio();
+  const { filters, setFilters } = useFilters();
+  // Decided for the whole portfolio, so that filtering never changes the currency of the totals.
+  const usableRates = eurRates(investments, rates);
+  const matches = applyFilters(companies, filters);
+  const totals = totalMoney(
+    matches.flatMap((match) => match.rounds),
+    usableRates,
+  );
+
+  if (companies.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <AppText tone="mutedText">No investments yet.</AppText>
+        <Button title="Import a CSV file" onPress={() => router.push('/import')} />
+      </View>
+    );
+  }
+
+  return (
+    <FlatList
+      data={matches}
+      keyExtractor={(match) => match.company.key}
+      renderItem={({ item }) => <CompanyRow match={item} rates={usableRates} />}
+      ItemSeparatorComponent={Divider}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.list}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          <SearchAndFilters />
+          {matches.length > 0 ? (
+            <View testID="list-totals">
+              <AppText variant="small" tone="mutedText">
+                {plural(matches.length, 'company', 'companies')}
+              </AppText>
+              {totals.map((money) => (
+                <AppText key={money.currency} variant="small" tone="mutedText">
+                  {formatMoney(money.value, money.currency)} now,{' '}
+                  {formatMoney(money.invested, money.currency)} invested
+                </AppText>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      }
+      ListEmptyComponent={
+        <View style={styles.noMatches}>
+          <AppText tone="mutedText">No company matches your search and filters.</AppText>
+          <Button
+            title="Clear search and filters"
+            variant="secondary"
+            onPress={() => setFilters(NO_FILTERS)}
+          />
+        </View>
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: spacing.lg },
+  header: { gap: spacing.md, paddingBottom: spacing.sm },
+  controls: { flexDirection: 'row', gap: spacing.sm },
+  search: {
+    flex: 1,
+    minHeight: TOUCH_SIZE,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+  },
+  input: { flex: 1, minWidth: 0, paddingVertical: 0 },
+  row: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.md },
+  rowText: { flex: 1 },
+  rowMoney: { alignItems: 'flex-end' },
+  pressed: { opacity: 0.6 },
+  empty: { flex: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
+  noMatches: { gap: spacing.lg, paddingVertical: spacing.xl },
+});

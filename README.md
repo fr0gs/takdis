@@ -1,1 +1,54 @@
-# takdis
+# Portfolio
+
+An Android app that shows startup crowdfunding investments from Crowdcube, Republic Europe (Seedrs)
+and Wefunder in one place. The investments come from a CSV file and stay on the phone: there is no
+server, no account and no tracking, and Android's cloud backup is turned off for the app.
+
+All data in this repository is invented.
+
+## The CSV file
+
+The first line names the columns. Settings has a blank template with all of them.
+
+| Column | Needed | |
+| --- | --- | --- |
+| `platform` | yes | Crowdcube, Republic Europe (or Seedrs), Wefunder |
+| `company` | yes | Rounds with the same name are shown as one company |
+| `industry`, `country`, `instrument` | | Any text |
+| `date` | yes | `2024-03-15` or `15/03/2024` |
+| `currency` | yes | EUR, GBP or USD |
+| `amount_invested` | yes | `1.234,56` or `1,234.56`, without a currency symbol |
+| `shares`, `share_price` | | |
+| `current_value`, `valuation_date` | | Without a value, the amount paid counts |
+| `status` | | `active` (when empty), `partially_exited`, `exited`, `written_off` |
+| `proceeds` | | Money already received |
+
+Importing the same file again adds nothing twice. A row is the same investment when its platform,
+company, date, currency and amount are the same; the other columns are updated.
+
+## Development
+
+Needs Node 22 and Google Chrome.
+
+```sh
+npm run verify         # everything that has to pass: lint, types, expo-doctor, tests, browser tests
+npm run verify:native  # Maestro flows on a local Android emulator
+npm run web            # the app in a browser; forgets everything when the page closes
+npm start              # for a phone with the Portfolio Dev app
+npm run screenshots    # pictures with demo data
+```
+
+There are two apps, which can be installed next to each other: **Portfolio** and **Portfolio Dev**,
+for trying out pull requests. `APP_VARIANT` chooses between them.
+
+## Releases
+
+A pull request gets a preview for Portfolio Dev and a comment that says whether it needs a new APK.
+Merging it sends an update to Portfolio, or builds a new APK if the native code changed.
+
+To build an APK by hand (the free plan has 15 builds a month):
+
+```sh
+npx eas-cli@latest build --platform android --profile production
+npx eas-cli@latest build --platform android --profile development
+```

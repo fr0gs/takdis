@@ -1,0 +1,8 @@
+# Android's file picker opens in the folder that was used last, so the import has to come before the
+# flow that saves in another folder.
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - Totals in EUR are still there after the app is closed
+    - A CSV file from the phone is imported after a preview
+    - The blank template is saved in a folder on the phone
