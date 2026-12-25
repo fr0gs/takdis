@@ -1,0 +1,12 @@
+appId: com.fr0gs.portfolio.dev
+name: The blank template is saved in a folder on the phone
+---
+- launchApp:
+    clearState: true
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Save a blank template
+- tapOn: Save a blank template
+- tapOn: (?i)use this folder
+- tapOn: (?i)allow
+- assertVisible: Saved as portfolio-template.csv.

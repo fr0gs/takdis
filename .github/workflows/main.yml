@@ -1,0 +1,94 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm run verify
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    # One at a time, and never stopped halfway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      APP_VARIANT: production
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - name: Check that this commit comes from a merged pull request
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pull=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq \
+            "[.[] | select(.merged_at != null and .base.ref == \"main\" and .merge_commit_sha == \"$GITHUB_SHA\") | .number][0] // empty")
+          echo "pull=$pull" >> "$GITHUB_OUTPUT"
+          if [ -z "$pull" ]; then
+            echo "Not deployed: this commit was pushed to main without a pull request." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.source.outputs.pull
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.source.outputs.pull
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.source.outputs.pull
+        run: node scripts/ensure-deps.mjs
+      # After the install, so that install scripts of packages never see the token.
+      - if: steps.source.outputs.pull
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
+        with:
+          eas-version: 28.5.0
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Send an update, or build a new APK if the native code changed
+        id: deploy
+        if: steps.source.outputs.pull
+        uses: expo/expo-github-action/continuous-deploy-fingerprint@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
+        with:
+          profile: production
+          branch: production
+          environment: production
+          platform: android
+      - name: Summary
+        if: steps.source.outputs.pull
+        env:
+          PULL: ${{ steps.source.outputs.pull }}
+          BUILD: ${{ steps.deploy.outputs.android-build-id }}
+          IS_NEW: ${{ steps.deploy.outputs.android-did-start-new-build }}
+          UPDATE: ${{ steps.deploy.outputs.update-output }}
+        run: |
+          project=https://expo.dev/accounts/fr0gs/projects/portfolio
+          {
+            if [ "$IS_NEW" = true ]; then
+              echo "## New APK"
+              echo "Pull request #$PULL changed native code, so a build was started. Install the APK from this page when it is ready: $project/builds/$BUILD"
+            else
+              echo "## Update sent"
+              echo "Pull request #$PULL went out as an update. The app downloads it the next time it opens: $project/updates/$(jq -r '.[0].group' <<< "$UPDATE")"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

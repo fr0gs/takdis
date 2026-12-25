@@ -1,0 +1,13 @@
+appId: com.fr0gs.portfolio.dev
+name: A CSV file from the phone is imported after a preview
+---
+- launchApp:
+    clearState: true
+- tapOn: Import a CSV file
+- tapOn: Choose a CSV file
+- tapOn: investments.csv
+- assertVisible: Check before importing
+- assertVisible: 'Line 4: Nonsense Test Labs'
+- tapOn: Import 2 investments
+- assertVisible: Zebra Test Kitchens
+- assertVisible: Wobble Test Bikes
