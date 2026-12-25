@@ -40,5 +40,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await chooseCsv(page, fixture('wefunder.csv'));
     await expect(page.getByText('amounts are in US dollars')).toBeVisible();
     await shot('import-wefunder');
+    await chooseCsv(page, fixture('republic-europe.csv'));
+    await expect(page.getByText('The file has no investment dates')).toBeVisible();
+    await shot('import-republic-europe');
+    await page.getByRole('button', { name: 'Import 3 investments' }).click();
+    // The Energy filter from above is still on, and hides them all.
+    await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    await page.getByTestId('company-row').filter({ hasText: 'QUOKKA' }).click();
+    await expect(page.getByTestId('round')).toContainText('Date not known');
+    await shot('company-without-date');
   });
 }

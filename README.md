@@ -19,7 +19,7 @@ The first line names the columns. Settings has a blank template with all of them
 | `platform` | yes | Crowdcube, Republic Europe (or Seedrs), Wefunder |
 | `company` | yes | Rounds with the same name are shown as one company |
 | `industry`, `country`, `instrument` | | Any text |
-| `date` | yes | `2024-03-15` or `15/03/2024` |
+| `date` | yes | `2024-03-15` or `15/03/2024`. Can be empty for Republic Europe |
 | `currency` | yes | EUR, GBP or USD |
 | `amount_invested` | yes | `1.234,56` or `1,234.56`, without a currency symbol |
 | `shares`, `share_price` | | |
@@ -28,7 +28,8 @@ The first line names the columns. Settings has a blank template with all of them
 | `proceeds` | | Money already received |
 
 Importing the same file again adds nothing twice. A row is the same investment when its platform,
-company, date, currency and amount are the same; the other columns are updated.
+company, date, currency and amount are the same; the other columns are updated. For Republic
+Europe, an empty date matches any date, so a date can be filled in later.
 
 ## Crowdcube downloads
 
@@ -45,6 +46,24 @@ The portfolio file from Crowdcube can be imported as it is. These columns are re
 The investment fee and the EIS and SEIS details are not stored. The file has no current value,
 industry, country or proceeds. To add them, export from Settings, fill them in and import that file.
 A newer Crowdcube download keeps them.
+
+## Republic Europe downloads
+
+The portfolio file from Republic Europe (Seedrs) can be imported as it is. These columns are read:
+
+| Republic Europe | Becomes |
+| --- | --- |
+| Business | `company` |
+| Investment made | `amount_invested` and, from its sign, `currency` |
+| Shares | `shares`; with shares the instrument is Equity |
+| Current price | `current_value`, as shares times price, while the investment is still held |
+| State | `status`; an unfamiliar one is `active`, with a warning |
+
+The company number is not stored. Without a number of shares there is no current value.
+
+The file has no investment dates, so they show as not known. It has no industry, country or proceeds
+either. To add them, export from Settings, fill them in and import that file. A newer Republic Europe
+download keeps them, and brings the new values.
 
 ## Wefunder downloads
 

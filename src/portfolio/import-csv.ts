@@ -6,6 +6,7 @@ import { parseDate } from './dates';
 import { STATUS_NAMES, words } from './names';
 import { formatCsvNumber, parseNumber, type DecimalSeparator } from './numbers';
 import type { PlatformFile } from './platform-file';
+import { republicEurope } from './republic-europe';
 import {
   CURRENCIES,
   PLATFORM_LABELS,
@@ -16,7 +17,7 @@ import {
 } from './types';
 import { wefunder } from './wefunder';
 
-const PLATFORM_FILES: readonly PlatformFile[] = [crowdcube, wefunder];
+const PLATFORM_FILES: readonly PlatformFile[] = [crowdcube, republicEurope, wefunder];
 
 export interface CellError {
   /** The column as the file knows it. */
@@ -139,11 +140,13 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
     return null;
   };
 
+  const platform = PLATFORM_NAMES[words(read('platform'))];
   for (const column of REQUIRED_COLUMNS) {
-    if (read(column) === '') fail(column, 'This value is required.');
+    // Republic Europe's download has no dates, so a date can stay unknown there.
+    const optional = column === 'date' && platform === 'republic_europe';
+    if (read(column) === '' && !optional) fail(column, 'This value is required.');
   }
 
-  const platform = PLATFORM_NAMES[words(read('platform'))];
   if (!platform && read('platform')) {
     fail(
       'platform',
@@ -162,7 +165,7 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
     fail('status', `"${read('status')}" is not a known status. Use ${list(STATUSES)}.`);
   }
 
-  const date = readDate('date');
+  const date = read('date') === '' ? '' : readDate('date');
   const valuationDate = readDate('valuation_date');
   const amountInvested = readNumber('amount_invested');
   const shares = readNumber('shares');
@@ -170,7 +173,7 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
   const currentValue = readNumber('current_value');
   const proceeds = readNumber('proceeds');
 
-  if (errors.length > 0 || !platform || !currency || !status || !date || amountInvested === null) {
+  if (errors.length > 0 || !platform || !currency || !status || date === null || amountInvested === null) {
     return { errors, warnings, facts: null };
   }
 
@@ -233,7 +236,7 @@ function wrongCount(values: number, columns: number): string {
  * Identifies a purchase by the facts that never change. Anything else (value, status, shares…) can
  * be corrected in the file and imported again, and updates the same investment.
  */
-function purchaseKey(facts: Omit<Investment, 'id'>): string {
+export function purchaseKey(facts: Omit<Investment, 'id'>): string {
   const { platform, company, date, currency, amountInvested } = facts;
   return JSON.stringify([platform, normalizeText(company), date, currency, amountInvested]);
 }
