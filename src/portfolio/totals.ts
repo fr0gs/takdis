@@ -43,9 +43,13 @@ export function heldValue(investment: Investment): number {
   return investment.currentValue ?? investment.amountInvested;
 }
 
+/** All of it, or the part that was not sold. */
+export function isHeld({ status }: Investment): boolean {
+  return status === 'active' || status === 'partially_exited';
+}
+
 export function isValuedAtCost(investment: Investment): boolean {
-  const held = investment.status === 'active' || investment.status === 'partially_exited';
-  return held && investment.currentValue === null;
+  return isHeld(investment) && investment.currentValue === null;
 }
 
 /** Rates are in euros, so converting pounds to dollars needs both of them. */

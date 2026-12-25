@@ -23,6 +23,17 @@ export function formatPercent(ratio: number): string {
   );
 }
 
+/** A part of a whole. A small part is not written as nothing. */
+export function formatShare(ratio: number): string {
+  return ratio > 0 && ratio < 0.005 ? `<${formatPercent(0.01)}` : formatPercent(ratio);
+}
+
+/** How many times the money came back: `1.25×`. */
+export function formatMultiple(multiple: number): string {
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+  return `${new Intl.NumberFormat(undefined, digits).format(multiple)}×`;
+}
+
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(value);
 }

@@ -1,0 +1,24 @@
+appId: com.fr0gs.portfolio.dev
+name: The graphs of the demo data are on the Insights tab
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-insights
+# The rates are real ones, fetched over the emulator's connection. A multiple doesn't change with them.
+- extendedWaitUntil:
+    visible: Converted with the rates of.*
+    timeout: 20000
+- assertVisible: Pinefold Finance
+- assertVisible: 2.95×
+- takeScreenshot: insights
+- scrollUntilVisible:
+    element: Value by industry
+    timeout: 60000
+- takeScreenshot: insights-years
+# The age of a valuation depends on the day, but this group doesn't.
+- scrollUntilVisible:
+    element: No current value
+    timeout: 60000
+- takeScreenshot: insights-valuation-age
