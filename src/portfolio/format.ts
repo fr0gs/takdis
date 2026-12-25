@@ -32,6 +32,7 @@ export function formatRate(rate: number): string {
 }
 
 export function formatDate(iso: string): string {
+  if (iso === '') return 'Date not known';
   return new Intl.DateTimeFormat(undefined, {
     day: 'numeric',
     month: 'short',

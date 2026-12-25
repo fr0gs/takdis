@@ -1,7 +1,7 @@
 /** Reads the portfolio file that Wefunder offers for download. */
 import { STATUS_NAMES, words } from './names';
 import { formatCsvNumber, parseNumber } from './numbers';
-import { plainNumber, type PlatformFile } from './platform-file';
+import { newerValue, plainNumber, type PlatformFile } from './platform-file';
 import type { Status } from './types';
 
 interface Outcome {
@@ -113,12 +113,7 @@ export const wefunder: PlatformFile = {
     instrument: stored.instrument,
     shares: stored.shares,
     sharePrice: stored.sharePrice,
-    currentValue: incoming.currentValue ?? stored.currentValue,
-    // The date belongs to the value it was filled in with.
-    valuationDate:
-      incoming.currentValue === null || incoming.currentValue === stored.currentValue
-        ? stored.valuationDate
-        : null,
+    ...newerValue(incoming, stored),
     status: incoming.status === 'active' ? stored.status : incoming.status,
     proceeds: incoming.proceeds ?? stored.proceeds,
   }),

@@ -155,7 +155,7 @@ export function ImportScreen() {
         ) : (
           <AppText tone="mutedText">
             The first line of the file must name the columns. Needed: {REQUIRED_COLUMNS.join(', ')}. A
-            portfolio file downloaded from Crowdcube or Wefunder works as it is. Nothing is saved
+            portfolio file downloaded from Crowdcube, Republic Europe or Wefunder works as it is. Nothing is saved
             until you have checked it.
           </AppText>
         )}

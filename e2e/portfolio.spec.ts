@@ -163,6 +163,23 @@ test('imports a Crowdcube download as it is', async ({ page }) => {
   await expect(page.getByTestId('company-row')).toHaveCount(2);
 });
 
+test('imports a Republic Europe download, which has no dates', async ({ page }) => {
+  await page.goto('/import');
+  await chooseCsv(page, fixture('republic-europe.csv'));
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toHaveText('New3Changed0Already imported0With errors0');
+  await expect(page.getByText('The file has no investment dates')).toBeVisible();
+  const planned = page.getByTestId('planned-row');
+  await expect(planned.filter({ hasText: 'QUOKKA' })).toContainText('Date not known');
+  await expect(planned.filter({ hasText: 'Walrus' })).toContainText('no number of shares');
+  await page.getByRole('button', { name: 'Import 3 investments' }).click();
+  // 90 × 3 pounds. In euros 400 × 3, and 150 for the one without shares.
+  await expect(page.getByTestId('list-totals')).toContainText('£270.00');
+  await expect(page.getByTestId('list-totals')).toContainText('€1,350.00');
+  await page.getByTestId('company-row').filter({ hasText: 'QUOKKA' }).click();
+  await expect(page.getByTestId('round')).toContainText('Date not known');
+});
+
 test('imports a Wefunder download as it is', async ({ page }) => {
   await page.goto('/import');
   await chooseCsv(page, fixture('wefunder.csv'));

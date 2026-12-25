@@ -1,17 +1,7 @@
 /** Reads the portfolio file that Crowdcube offers for download. */
 import type { Column } from './columns';
 import { STATUS_NAMES, words } from './names';
-import { plainNumber, type PlatformFile } from './platform-file';
-import type { Currency } from './types';
-
-const SYMBOLS: Record<string, Currency> = { '€': 'EUR', '£': 'GBP', $: 'USD' };
-
-function money(text: string): { currency: Currency | undefined; amount: string } {
-  // The share price is written as `="€0.250000"`, so that Excel keeps all its decimals.
-  const value = text.replace(/^="(.*)"$/, '$1');
-  const currency = SYMBOLS[value.charAt(0)];
-  return { currency, amount: plainNumber(currency ? value.slice(1).trim() : value) };
-}
+import { money, plainNumber, type PlatformFile } from './platform-file';
 
 function readRow(cell: (name: string) => string) {
   const read = (name: string) => (cell(name).toUpperCase() === 'N/A' ? '' : cell(name));
@@ -23,7 +13,8 @@ function readRow(cell: (name: string) => string) {
     ? null
     : `Total Amount Invested must start with €, £ or $, such as €200.00. It is "${invested}".`;
 
-  const price = money(read('share_price_at_issue'));
+  // The share price is written as `="€0.250000"`, so that Excel keeps all its decimals.
+  const price = money(read('share_price_at_issue').replace(/^="(.*)"$/, '$1'));
   const otherCurrency = price.currency !== undefined && price.currency !== currency;
   if (currency && otherCurrency) {
     warnings.push('The share price is in another currency than the amount, so it is left out.');

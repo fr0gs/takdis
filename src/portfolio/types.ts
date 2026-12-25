@@ -42,6 +42,7 @@ export interface Investment {
   company: string;
   industry: string;
   country: string;
+  /** '' when it isn't known, which only Republic Europe allows. */
   date: string;
   instrument: string;
   currency: Currency;
