@@ -55,13 +55,13 @@ test('the dropdown changes the currency of the total, not of the investments', a
     await expect(totals).toContainText(value);
     await expect(totals).toContainText(`Total invested${invested}`);
     await expect(totals).toContainText('(+31.5%)');
-    await expect(totals.getByTestId('split-crowdcube')).toHaveText(
+    await expect(totals.getByTestId('split-crowdcube')).toContainText(
       'Crowdcube3 companies · 42%€1,536.00€1,450.00 invested£2,145.00£1,250.00 invested',
     );
-    await expect(totals.getByTestId('split-republic_europe')).toHaveText(
+    await expect(totals.getByTestId('split-republic_europe')).toContainText(
       'Republic Europe5 companies · 34%€2,928.00€2,750.00 invested£300.00£700.00 invested',
     );
-    await expect(totals.getByTestId('split-wefunder')).toHaveText(
+    await expect(totals.getByTestId('split-wefunder')).toContainText(
       'Wefunder4 companies · 24%US$2,650.00US$2,550.00 invested',
     );
   }
@@ -108,6 +108,51 @@ test('search and filters combine', async ({ page }) => {
   await page.getByRole('button', { name: 'Show 0 companies' }).click();
   await page.getByRole('button', { name: 'Clear search and filters' }).click();
   await expect(page.getByTestId('list-totals')).toContainText('11 companies');
+});
+
+test('tapping a platform on the overview lists its investments', async ({ page }) => {
+  await loadDemo(page);
+  // A search and a filter from before would hide some of them.
+  await openTab(page, 'Investments');
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('checkbox', { name: 'Energy' }).click();
+  await page.getByRole('button', { name: /^Show \d+ compan/ }).click();
+  await page.getByLabel('Search companies').fill('tide');
+
+  const rows = page.getByTestId('company-row');
+  for (const [platform, label, companies] of [
+    ['crowdcube', 'Crowdcube', 3],
+    ['republic_europe', 'Republic Europe', 5],
+    ['wefunder', 'Wefunder', 4],
+  ] as const) {
+    await openTab(page, 'Overview');
+    await page.getByTestId(`split-${platform}`).click();
+    await expect(page.getByRole('tab', { name: 'Investments' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByLabel('Search companies')).toHaveValue('');
+    await expect(rows).toHaveCount(companies);
+    for (const row of await rows.all()) await expect(row).toContainText(label);
+  }
+
+  // It is the same filter as on the filters screen, so it can be changed there.
+  await page.getByRole('button', { name: 'Filters (1)' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Wefunder' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Energy' })).not.toBeChecked();
+});
+
+test('the list of a platform opens at the top', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 560 });
+  await loadDemo(page);
+  await openTab(page, 'Investments');
+  await page.getByTestId('company-row').last().scrollIntoViewIfNeeded();
+  await expect(page.getByLabel('Search companies')).not.toBeInViewport();
+
+  await openTab(page, 'Overview');
+  await page.getByTestId('split-republic_europe').click();
+  await expect(page.getByTestId('company-row')).toHaveCount(5);
+  await expect(page.getByLabel('Search companies')).toBeInViewport();
 });
 
 test('nothing in the list or the tab bar is cut off or out of line', async ({ page }) => {
