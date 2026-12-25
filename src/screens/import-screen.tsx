@@ -154,8 +154,9 @@ export function ImportScreen() {
           <AppText tone="mutedText">{file.name}</AppText>
         ) : (
           <AppText tone="mutedText">
-            The first line of the file must name the columns. Needed: {REQUIRED_COLUMNS.join(', ')}.
-            Nothing is saved until you have checked it.
+            The first line of the file must name the columns. Needed: {REQUIRED_COLUMNS.join(', ')}. A
+            portfolio file downloaded from Crowdcube works as it is. Nothing is saved until you have
+            checked it.
           </AppText>
         )}
         <Button

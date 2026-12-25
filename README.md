@@ -30,6 +30,22 @@ The first line names the columns. Settings has a blank template with all of them
 Importing the same file again adds nothing twice. A row is the same investment when its platform,
 company, date, currency and amount are the same; the other columns are updated.
 
+## Crowdcube downloads
+
+The portfolio file from Crowdcube can be imported as it is. These columns are read:
+
+| Crowdcube | Becomes |
+| --- | --- |
+| Company Name | `company` |
+| Share Issue Date, or SEIS Share Issue Date | `date` |
+| Total Amount Invested | `amount_invested` and, from its sign, `currency` |
+| Total Number of Shares, Share Price at Issue | `shares`, `share_price`; with shares the instrument is Equity |
+| Company Status | `status`: Trading is `active`; an unfamiliar one is too, with a warning |
+
+The investment fee and the EIS and SEIS details are not stored. The file has no current value,
+industry, country or proceeds. To add them, export from Settings, fill them in and import that file.
+A newer Crowdcube download keeps them.
+
 ## Development
 
 Needs Node 22 and Google Chrome.

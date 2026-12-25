@@ -18,8 +18,9 @@ export function planImport(
   return incoming.map((row): PlannedRow => {
     const current = byId.get(row.investment.id);
     if (!current) return { ...row, action: 'add', changes: [] };
-    const fields = Object.keys(row.investment) as (keyof Investment)[];
-    const changes = fields.filter((field) => row.investment[field] !== current[field]);
-    return { ...row, action: changes.length > 0 ? 'update' : 'unchanged', changes };
+    const investment = row.merge?.(current) ?? row.investment;
+    const fields = Object.keys(investment) as (keyof Investment)[];
+    const changes = fields.filter((field) => investment[field] !== current[field]);
+    return { ...row, investment, action: changes.length > 0 ? 'update' : 'unchanged', changes };
   });
 }
