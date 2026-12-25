@@ -79,7 +79,9 @@ export { expect };
 export const fixture = (name: string) => join(__dirname, 'fixtures', name);
 
 /** Screens stay mounted under the one on top, so look for a tab bar link by its role. */
-export async function openTab(page: Page, name: 'Overview' | 'Investments' | 'Settings') {
+type Tab = 'Overview' | 'Investments' | 'Insights' | 'Settings';
+
+export async function openTab(page: Page, name: Tab) {
   await page.getByRole('tab', { name }).click();
 }
 

@@ -38,6 +38,8 @@ interface Palette {
   accentSurface: string;
   positive: string;
   negative: string;
+  /** The bars of the graphs. Not a platform's colour, because they are not about a platform. */
+  data: string;
   /** Each platform keeps its colour everywhere. Always shown next to its name. */
   platforms: Record<Platform, string>;
 }
@@ -53,6 +55,7 @@ const light: Palette = {
   accentSurface: '#e3edf9',
   positive: '#0a6b3d',
   negative: '#b3261e',
+  data: '#6a4ce2',
   platforms: { crowdcube: '#257de0', republic_europe: '#f47230', wefunder: '#00b894' },
 };
 
@@ -67,6 +70,7 @@ const dark: Palette = {
   accentSurface: '#1f3350',
   positive: '#6fd19c',
   negative: '#ffb4ab',
+  data: '#9887ef',
   platforms: { crowdcube: '#338ced', republic_europe: '#e76624', wefunder: '#00a888' },
 };
 
