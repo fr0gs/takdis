@@ -9,6 +9,10 @@ name: Totals in EUR are still there after the app is closed
 - extendedWaitUntil:
     visible: Converted with the rates of.*
     timeout: 20000
+# The dropdown is Android's own, so the browser tests don't cover it.
+- tapOn: Currency of the totals, EUR
+- tapOn: GBP
+- assertVisible: Converted with the rates of.*
 - stopApp
 - launchApp
 - assertVisible: Converted with the rates of.*

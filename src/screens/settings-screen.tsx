@@ -23,7 +23,8 @@ function ExchangeRates() {
   return (
     <Section title="Exchange rates">
       <AppText tone="mutedText">
-        Used to show totals in EUR. They come from frankfurter.dev and are fetched again after 24 hours.
+        Used to show totals in one currency. They come from frankfurter.dev and are fetched again
+        after 24 hours.
       </AppText>
       {FOREIGN_CURRENCIES.map((currency) => (
         <Fact key={currency} label={`1 ${currency}`}>

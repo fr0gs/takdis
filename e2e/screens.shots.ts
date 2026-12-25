@@ -17,6 +17,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot('settings');
     await openTab(page, 'Overview');
     await shot('overview');
+    await page.getByRole('combobox', { name: 'Currency of the totals' }).selectOption('GBP');
+    await shot('overview-in-gbp');
     await openTab(page, 'Investments');
     await shot('investments');
     await page.getByTestId('company-row').filter({ hasText: 'Bramblebot' }).click();

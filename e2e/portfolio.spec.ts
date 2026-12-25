@@ -13,12 +13,12 @@ test('an empty portfolio offers an import and demo data', async ({ page }) => {
   await loadDemo(page);
 });
 
-test('shows one total per currency until rates arrive, then one in EUR', async ({ page, rates }) => {
+test('shows one section, with a total per currency until rates arrive', async ({ page, rates }) => {
   await loadDemo(page);
-  await expect(page.getByTestId('totals-EUR')).toContainText('€4,464.00');
-  await expect(page.getByTestId('totals-GBP')).toContainText('£2,445.00');
-  await expect(page.getByTestId('totals-USD')).toContainText('US$2,650.00');
-  await expect(page.getByText('needs a rate for GBP and USD')).toBeVisible();
+  const totals = page.getByTestId('totals');
+  await expect(totals).toHaveCount(1);
+  await expect(totals).toContainText('€4,464.00£2,445.00US$2,650.00');
+  await expect(totals).toContainText('One total in EUR needs a rate for GBP and USD');
 
   rates.online = true;
   await refreshRates(page);
@@ -26,23 +26,56 @@ test('shows one total per currency until rates arrive, then one in EUR', async (
   await expect(page.getByText('1 GBP1.2 EUR')).toBeVisible();
   await openTab(page, 'Overview');
 
-  const total = page.getByTestId('totals-EUR');
-  await expect(total).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
-  await expect(total).toContainText('Total invested€8,835.00');
-  await expect(total).toContainText('Received€1,836.00');
-  await expect(total).toContainText('+€2,784.00 (+31.5%)');
-  await expect(total.getByTestId('split-crowdcube')).toContainText('3 companies€4,110.00');
-  await expect(total.getByTestId('split-republic_europe')).toContainText('5 companies€3,288.00');
-  await expect(total.getByTestId('split-wefunder')).toContainText('4 companies€2,385.00');
-  await expect(page.getByTestId('totals-GBP')).toHaveCount(0);
+  await expect(totals).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
+  await expect(totals).toContainText('Total invested€8,835.00');
+  await expect(totals).toContainText('Received€1,836.00');
+  await expect(totals).toContainText('+€2,784.00 (+31.5%)');
+  await expect(totals).not.toContainText('enter a rate');
   await expect(page.getByText('Companies11')).toBeVisible();
   await expect(page.getByText('Converted with the rates of 30 Jun 2025')).toBeVisible();
+});
+
+test('the dropdown changes the currency of the total, not of the investments', async ({ page, rates }) => {
+  await loadDemo(page);
+  rates.online = true;
+  await refreshRates(page);
+  await expect(page.getByText('Rates updated.')).toBeVisible();
+  await openTab(page, 'Overview');
+
+  const totals = page.getByTestId('totals');
+  const currency = page.getByRole('combobox', { name: 'Currency of the totals' });
+  await expect(currency).toHaveValue('EUR');
+  await expect(currency.getByRole('option')).toHaveText(['EUR', 'GBP', 'USD']);
+  for (const [choice, value, invested] of [
+    ['EUR', '€9,783.00', '€8,835.00'],
+    ['GBP', '£8,152.50', '£7,362.50'],
+    ['USD', 'US$10,870.00', 'US$9,816.67'],
+  ] as const) {
+    await currency.selectOption(choice);
+    await expect(totals).toContainText(value);
+    await expect(totals).toContainText(`Total invested${invested}`);
+    await expect(totals).toContainText('(+31.5%)');
+    await expect(totals.getByTestId('split-crowdcube')).toHaveText(
+      'Crowdcube3 companies · 42%€1,536.00€1,450.00 invested£2,145.00£1,250.00 invested',
+    );
+    await expect(totals.getByTestId('split-republic_europe')).toHaveText(
+      'Republic Europe5 companies · 34%€2,928.00€2,750.00 invested£300.00£700.00 invested',
+    );
+    await expect(totals.getByTestId('split-wefunder')).toHaveText(
+      'Wefunder4 companies · 24%US$2,650.00US$2,550.00 invested',
+    );
+  }
+
+  // The choice is still there after looking at another tab.
+  await openTab(page, 'Investments');
+  await openTab(page, 'Overview');
+  await expect(totals).toContainText('US$10,870.00');
 });
 
 test('fetches rates by itself when the app opens', async ({ page, rates }) => {
   rates.online = true;
   await loadDemo(page);
-  await expect(page.getByTestId('totals-EUR')).toContainText('€9,783.00');
+  await expect(page.getByTestId('totals')).toContainText('€9,783.00');
 });
 
 test('says so when rates can’t be fetched', async ({ page }) => {
