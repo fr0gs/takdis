@@ -3,8 +3,6 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Fact, Screen, Section } from '@/components/layout';
@@ -15,69 +13,36 @@ import { canShare, saveCsv, shareCsv } from '@/files';
 import type { CsvFile } from '@/files/types';
 import { exportCsv, templateCsv } from '@/portfolio/columns';
 import { toIsoDate } from '@/portfolio/dates';
-import { plural } from '@/portfolio/format';
-import { parseSmallDecimal } from '@/portfolio/numbers';
-import type { ForeignCurrency, Rates } from '@/portfolio/types';
+import { formatDate, formatRate, plural } from '@/portfolio/format';
+import { FOREIGN_CURRENCIES } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
-import { radius, spacing, TOUCH_SIZE, type, useTheme } from '@/theme';
-
-const FOREIGN: ForeignCurrency[] = ['GBP', 'USD'];
-
-type RateTexts = Record<ForeignCurrency, string>;
-
-/** Empty means "no rate". Returns the currency that can't be read as an error. */
-function readRates(texts: RateTexts): { rates: Rates } | { invalid: ForeignCurrency } {
-  const rates: Rates = {};
-  for (const currency of FOREIGN) {
-    const text = texts[currency].trim();
-    if (text === '') continue;
-    const rate = parseSmallDecimal(text);
-    if (rate === null || rate <= 0) return { invalid: currency };
-    rates[currency] = rate;
-  }
-  return { rates };
-}
 
 function ExchangeRates() {
-  const { colors } = useTheme();
-  const { rates, saveRates } = usePortfolio();
+  const { rates, ratesDate, refreshRates } = usePortfolio();
   const { busy, result, run } = useAction();
-  const [texts, setTexts] = useState<RateTexts>({
-    GBP: rates.GBP?.toString() ?? '',
-    USD: rates.USD?.toString() ?? '',
-  });
-
-  const save = () =>
-    run('rates', async () => {
-      const read = readRates(texts);
-      if ('invalid' in read) {
-        throw new Error(`The ${read.invalid} rate must be a number above 0, like 1.15.`);
-      }
-      await saveRates(read.rates);
-      return 'Rates saved.';
-    });
-
   return (
     <Section title="Exchange rates">
       <AppText tone="mutedText">
-        Used to show totals in one currency. Without them, each currency has its own total.
+        Used to show totals in one currency. They come from frankfurter.dev and are fetched again
+        after 24 hours.
       </AppText>
-      {FOREIGN.map((currency) => (
-        <View key={currency} style={styles.rate}>
-          <AppText>1 {currency} =</AppText>
-          <TextInput
-            value={texts[currency]}
-            onChangeText={(text) => setTexts({ ...texts, [currency]: text })}
-            aria-label={`${currency} rate in EUR`}
-            placeholder="Not set"
-            placeholderTextColor={colors.mutedText}
-            keyboardType="decimal-pad"
-            style={[type.body, styles.input, { color: colors.text, backgroundColor: colors.surface }]}
-          />
-          <AppText>EUR</AppText>
-        </View>
+      {FOREIGN_CURRENCIES.map((currency) => (
+        <Fact key={currency} label={`1 ${currency}`}>
+          {rates[currency] === undefined ? 'Not known yet' : `${formatRate(rates[currency])} EUR`}
+        </Fact>
       ))}
-      <Button title="Save rates" variant="secondary" busy={busy !== null} onPress={save} />
+      {ratesDate ? <Fact label="Rates from">{formatDate(ratesDate)}</Fact> : null}
+      <Button
+        title="Refresh rates"
+        variant="secondary"
+        busy={busy !== null}
+        onPress={() =>
+          run('rates', async () => {
+            await refreshRates();
+            return 'Rates updated.';
+          })
+        }
+      />
       {result ? (
         <Notice tone={result.kind === 'error' ? 'error' : 'info'}>{result.message}</Notice>
       ) : null}
@@ -207,14 +172,3 @@ export function SettingsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  rate: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: TOUCH_SIZE,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-  },
-});

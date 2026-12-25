@@ -1,8 +1,8 @@
-import { loadDemo, openTab, saveRates, chooseCsv, expect, fixture, test } from './test';
+import { loadDemo, openTab, refreshRates, chooseCsv, expect, fixture, test } from './test';
 
 // Pictures for pull requests: `npm run screenshots`. They only ever show invented data.
 for (const scheme of ['light', 'dark'] as const) {
-  test(`screenshots in ${scheme}`, async ({ page }) => {
+  test(`screenshots in ${scheme}`, async ({ page, rates }) => {
     const shot = async (name: string) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500); // the screen transition
@@ -11,8 +11,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await loadDemo(page);
     await shot('overview-currencies');
-    await saveRates(page, { GBP: '1.17', USD: '0.92' });
-    await expect(page.getByText('Rates saved.')).toBeVisible();
+    rates.online = true;
+    await refreshRates(page);
+    await expect(page.getByText('Rates updated.')).toBeVisible();
     await shot('settings');
     await openTab(page, 'Overview');
     await shot('overview');

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { chooseCsv, expect, fixture, loadDemo, openTab, saveRates, test } from './test';
+import { chooseCsv, expect, fixture, loadDemo, openTab, refreshRates, test } from './test';
 
 const COLUMNS =
   'platform,company,industry,country,date,instrument,currency,amount_invested,shares,' +
@@ -13,15 +13,17 @@ test('an empty portfolio offers an import and demo data', async ({ page }) => {
   await loadDemo(page);
 });
 
-test('shows one section, with a total per currency until both rates are known', async ({ page }) => {
+test('shows one section, with a total per currency until rates arrive', async ({ page, rates }) => {
   await loadDemo(page);
   const totals = page.getByTestId('totals');
   await expect(totals).toHaveCount(1);
   await expect(totals).toContainText('€4,464.00£2,445.00US$2,650.00');
-  await expect(totals).toContainText('To see one total in EUR, enter a rate for GBP and USD.');
+  await expect(totals).toContainText('One total in EUR needs a rate for GBP and USD');
 
-  await saveRates(page, { GBP: '1,2', USD: '0.9' });
-  await expect(page.getByText('Rates saved.')).toBeVisible();
+  rates.online = true;
+  await refreshRates(page);
+  await expect(page.getByText('Rates updated.')).toBeVisible();
+  await expect(page.getByText('1 GBP1.2 EUR')).toBeVisible();
   await openTab(page, 'Overview');
 
   await expect(totals).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
@@ -30,12 +32,14 @@ test('shows one section, with a total per currency until both rates are known', 
   await expect(totals).toContainText('+€2,784.00 (+31.5%)');
   await expect(totals).not.toContainText('enter a rate');
   await expect(page.getByText('Companies11')).toBeVisible();
+  await expect(page.getByText('Converted with the rates of 30 Jun 2025')).toBeVisible();
 });
 
-test('the dropdown changes the currency of the total, not of the investments', async ({ page }) => {
+test('the dropdown changes the currency of the total, not of the investments', async ({ page, rates }) => {
   await loadDemo(page);
-  await saveRates(page, { GBP: '1.2', USD: '0.9' });
-  await expect(page.getByText('Rates saved.')).toBeVisible();
+  rates.online = true;
+  await refreshRates(page);
+  await expect(page.getByText('Rates updated.')).toBeVisible();
   await openTab(page, 'Overview');
 
   const totals = page.getByTestId('totals');
@@ -68,10 +72,16 @@ test('the dropdown changes the currency of the total, not of the investments', a
   await expect(totals).toContainText('US$10,870.00');
 });
 
-test('refuses a rate that is not a number', async ({ page }) => {
+test('fetches rates by itself when the app opens', async ({ page, rates }) => {
+  rates.online = true;
   await loadDemo(page);
-  await saveRates(page, { GBP: 'abc', USD: '0.9' });
-  await expect(page.getByRole('alert')).toContainText('The GBP rate must be a number above 0');
+  await expect(page.getByTestId('totals')).toContainText('€9,783.00');
+});
+
+test('says so when rates can’t be fetched', async ({ page }) => {
+  await loadDemo(page);
+  await refreshRates(page);
+  await expect(page.getByRole('alert')).toContainText('Could not get exchange rates.');
 });
 
 test('search and filters combine', async ({ page }) => {

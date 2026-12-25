@@ -10,7 +10,10 @@ import {
 
 import { groupByCompany, type Company } from '@/portfolio/companies';
 import { demoInvestments } from '@/portfolio/demo-data';
-import type { Investment, Rates } from '@/portfolio/types';
+import { areRatesFresh, type FetchedRates } from '@/portfolio/exchange-rates';
+import type { ExchangeRates, Investment, Rates } from '@/portfolio/types';
+import { fetchExchangeRates } from '@/rates/fetch';
+import { useRefreshRates } from '@/rates/use-refresh-rates';
 import { storage as deviceStorage } from '@/storage';
 import type { PortfolioStorage } from '@/storage/types';
 
@@ -18,13 +21,16 @@ export interface Portfolio {
   investments: Investment[];
   companies: Company[];
   rates: Rates;
+  /** The day the rates are from, when known. */
+  ratesDate: string | null;
   /** True while the example investments are shown. They are never mixed with real ones. */
   isDemo: boolean;
   /** Saves new and changed investments, and removes the example ones. */
   importInvestments(investments: Investment[]): Promise<void>;
   loadDemo(): Promise<void>;
   deleteAll(): Promise<void>;
-  saveRates(rates: Rates): Promise<void>;
+  /** Fetches and saves the rates now, however fresh they are. Rejects when that isn't possible. */
+  refreshRates(): Promise<void>;
 }
 
 export type PortfolioState =
@@ -34,7 +40,7 @@ export type PortfolioState =
 
 interface Data {
   investments: Investment[];
-  rates: Rates;
+  exchange: ExchangeRates;
 }
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Data };
@@ -43,8 +49,8 @@ const PortfolioContext = createContext<PortfolioState | null>(null);
 
 async function read(storage: PortfolioStorage): Promise<Load> {
   try {
-    const [investments, rates] = await Promise.all([storage.getInvestments(), storage.getRates()]);
-    return { status: 'ready', data: { investments, rates } };
+    const [investments, exchange] = await Promise.all([storage.getInvestments(), storage.getRates()]);
+    return { status: 'ready', data: { investments, exchange } };
   } catch (error) {
     return { status: 'error', message: error instanceof Error ? error.message : String(error) };
   }
@@ -52,8 +58,9 @@ async function read(storage: PortfolioStorage): Promise<Load> {
 
 export function PortfolioProvider({
   storage = deviceStorage,
+  fetchRates = fetchExchangeRates,
   children,
-}: PropsWithChildren<{ storage?: PortfolioStorage }>) {
+}: PropsWithChildren<{ storage?: PortfolioStorage; fetchRates?: () => Promise<FetchedRates> }>) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
 
   const reload = useCallback(async () => setLoad(await read(storage)), [storage]);
@@ -68,6 +75,15 @@ export function PortfolioProvider({
     };
   }, [storage]);
 
+  const refreshRates = useCallback(async () => {
+    await storage.saveRates({ ...(await fetchRates()), fetchedAt: Date.now() });
+    await reload();
+  }, [storage, fetchRates, reload]);
+  const refreshOldRates = useCallback(async () => {
+    if (!areRatesFresh(await storage.getRates(), Date.now())) await refreshRates();
+  }, [storage, refreshRates]);
+  useRefreshRates(refreshOldRates, load.status === 'ready');
+
   const state = useMemo((): PortfolioState => {
     if (load.status === 'loading') return load;
     if (load.status === 'error') {
@@ -77,7 +93,10 @@ export function PortfolioProvider({
       };
       return { ...load, retry };
     }
-    const { investments, rates } = load.data;
+    const {
+      investments,
+      exchange: { rates, date: ratesDate },
+    } = load.data;
     // What is on screen always comes from storage, so it can't show something that wasn't saved.
     const change = async (write: Promise<void>) => {
       await write;
@@ -89,14 +108,15 @@ export function PortfolioProvider({
         investments,
         companies: groupByCompany(investments),
         rates,
+        ratesDate,
         isDemo: investments.some((investment) => investment.isDemo),
         importInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: true })),
         loadDemo: () => change(storage.saveInvestments(demoInvestments(), { removeDemo: true })),
         deleteAll: () => change(storage.deleteInvestments('all')),
-        saveRates: (next) => change(storage.saveRates(next)),
+        refreshRates,
       },
     };
-  }, [load, reload, storage]);
+  }, [load, reload, storage, refreshRates]);
 
   return <PortfolioContext value={state}>{children}</PortfolioContext>;
 }

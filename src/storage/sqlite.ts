@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { Investment, Rates } from '@/portfolio/types';
+import type { ExchangeRates, Investment, Rates } from '@/portfolio/types';
 
 import type { PortfolioStorage } from './types';
 
@@ -37,6 +37,8 @@ const MIGRATIONS = [
      currency TEXT PRIMARY KEY NOT NULL,
      euros REAL NOT NULL
    );`,
+  `ALTER TABLE rates ADD COLUMN date TEXT;
+   ALTER TABLE rates ADD COLUMN fetchedAt INTEGER;`,
 ];
 
 const FIELDS = [
@@ -122,19 +124,29 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
     },
     async getRates() {
       const db = await database();
-      const rows = await db.getAllAsync<{ currency: keyof Rates; euros: number }>(
-        'SELECT currency, euros FROM rates',
-      );
-      return Object.fromEntries(rows.map((row) => [row.currency, row.euros]));
+      const rows = await db.getAllAsync<{
+        currency: keyof Rates;
+        euros: number;
+        date: string | null;
+        fetchedAt: number | null;
+      }>('SELECT currency, euros, date, fetchedAt FROM rates');
+      return {
+        rates: Object.fromEntries(rows.map((row) => [row.currency, row.euros])),
+        date: rows[0]?.date ?? null,
+        fetchedAt: rows[0]?.fetchedAt ?? null,
+      };
     },
-    async saveRates(rates) {
+    // One statement and no transaction: rates are saved in the background, and a second transaction
+    // on the same connection would make an import that is running at that moment fail.
+    async saveRates({ rates, date, fetchedAt }: ExchangeRates) {
       const db = await database();
-      await db.withTransactionAsync(async () => {
-        await db.runAsync('DELETE FROM rates', []);
-        for (const [currency, euros] of Object.entries(rates)) {
-          await db.runAsync('INSERT INTO rates (currency, euros) VALUES (?, ?)', [currency, euros]);
-        }
-      });
+      const entries = Object.entries(rates);
+      if (entries.length === 0) return;
+      await db.runAsync(
+        `INSERT OR REPLACE INTO rates (currency, euros, date, fetchedAt)
+         VALUES ${entries.map(() => '(?, ?, ?, ?)').join(', ')}`,
+        entries.flatMap(([currency, euros]) => [currency, euros, date, fetchedAt]),
+      );
     },
   };
 }

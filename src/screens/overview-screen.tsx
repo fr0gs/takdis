@@ -11,7 +11,7 @@ import { Notice } from '@/components/notice';
 import { PlatformSplit } from '@/components/platform-split';
 import { UpdateNotice } from '@/components/update-notice';
 import { useAction } from '@/components/use-action';
-import { formatMoney, formatNumber, plural } from '@/portfolio/format';
+import { formatDate, formatMoney, formatRate, plural } from '@/portfolio/format';
 import { defaultCurrency, summarize, type Money, type Summary } from '@/portfolio/totals';
 import type { Currency, Rates } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
@@ -79,13 +79,13 @@ function Totals({
         <Notice
           action={
             <Button
-              title="Enter exchange rates"
+              title="See exchange rates"
               variant="secondary"
               onPress={() => router.navigate('/settings')}
             />
           }
         >
-          {`To see one total in ${currency}, enter a rate for ${missingRates.join(' and ')}.`}
+          {`One total in ${currency} needs a rate for ${missingRates.join(' and ')}, which needs a connection.`}
         </Notice>
       ) : null}
       <View style={styles.facts}>
@@ -108,12 +108,12 @@ function Totals({
 
 function ratesText(rates: Rates): string {
   return Object.entries(rates)
-    .map(([currency, euros]) => `1 ${currency} = ${formatNumber(euros)} EUR`)
+    .map(([currency, euros]) => `1 ${currency} = ${formatRate(euros)} EUR`)
     .join(', ');
 }
 
 export function OverviewScreen() {
-  const { investments, rates, isDemo } = usePortfolio();
+  const { investments, rates, ratesDate, isDemo } = usePortfolio();
   const [chosen, setChosen] = useState<Currency | null>(null);
   const currency = chosen ?? defaultCurrency(investments, rates);
   const summary = summarize(investments, rates, currency);
@@ -144,7 +144,8 @@ export function OverviewScreen() {
       <View>
         {isConverted ? (
           <AppText variant="small" tone="mutedText">
-            Converted with your rates: {ratesText(rates)}.
+            Converted with {ratesDate ? `the rates of ${formatDate(ratesDate)}` : 'your rates'}:{' '}
+            {ratesText(rates)}.
           </AppText>
         ) : null}
         {summary.valuedAtCost > 0 ? (

@@ -43,7 +43,7 @@ describe.each([
   test('starts empty', async () => {
     const storage = create();
     expect(await storage.getInvestments()).toEqual([]);
-    expect(await storage.getRates()).toEqual({});
+    expect(await storage.getRates()).toEqual({ rates: {}, date: null, fetchedAt: null });
   });
 
   test('returns what was saved, oldest first', async () => {
@@ -76,12 +76,14 @@ describe.each([
     expect(await storage.getInvestments()).toEqual([]);
   });
 
-  test('remembers and clears exchange rates', async () => {
+  test('remembers and replaces exchange rates', async () => {
     const storage = create();
-    await storage.saveRates({ GBP: 1.17, USD: 0.92 });
-    expect(await storage.getRates()).toEqual({ GBP: 1.17, USD: 0.92 });
-    await storage.saveRates({ USD: 0.9 });
-    expect(await storage.getRates()).toEqual({ USD: 0.9 });
+    const first = { rates: { GBP: 1.17, USD: 0.92 }, date: '2026-03-01', fetchedAt: 1_700_000_000_000 };
+    await storage.saveRates(first);
+    expect(await storage.getRates()).toEqual(first);
+    const second = { rates: { GBP: 1.2, USD: 0.9 }, date: '2026-03-02', fetchedAt: 1_700_100_000_000 };
+    await storage.saveRates(second);
+    expect(await storage.getRates()).toEqual(second);
   });
 });
 
@@ -98,6 +100,15 @@ describe('sqlite storage only', () => {
     const broken = { ...real[1]!, company: null as unknown as string };
     await expect(storage.saveInvestments([real[0]!, broken], { removeDemo: false })).rejects.toThrow();
     expect(await storage.getInvestments()).toEqual([]);
+  });
+
+  test('keeps rates typed in an older version, without a date', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(`CREATE TABLE rates (currency TEXT PRIMARY KEY NOT NULL, euros REAL NOT NULL);
+      INSERT INTO rates VALUES ('GBP', 1.15);
+      PRAGMA user_version = 1;`);
+    const storage = createSqliteStorage(async () => nodeDatabase(db));
+    expect(await storage.getRates()).toEqual({ rates: { GBP: 1.15 }, date: null, fetchedAt: null });
   });
 
   test('refuses data from a newer version of the app', async () => {

@@ -1,11 +1,11 @@
-import type { Investment, Rates } from '@/portfolio/types';
+import type { ExchangeRates, Investment } from '@/portfolio/types';
 
 import type { PortfolioStorage } from './types';
 
 /** Forgets everything when the page closes. Used on the web, which only exists for tests. */
 export function createMemoryStorage(): PortfolioStorage {
   let investments = new Map<string, Investment>();
-  let rates: Rates = {};
+  let saved: ExchangeRates = { rates: {}, date: null, fetchedAt: null };
 
   const withoutDemo = () => new Map([...investments].filter(([, item]) => !item.isDemo));
 
@@ -23,10 +23,10 @@ export function createMemoryStorage(): PortfolioStorage {
       investments = which === 'demo' ? withoutDemo() : new Map();
     },
     async getRates() {
-      return { ...rates };
+      return { ...saved, rates: { ...saved.rates } };
     },
     async saveRates(next) {
-      rates = { ...next };
+      saved = { ...next, rates: { ...saved.rates, ...next.rates } };
     },
   };
 }

@@ -27,6 +27,10 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(value);
 }
 
+export function formatRate(rate: number): string {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(rate);
+}
+
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat(undefined, {
     day: 'numeric',

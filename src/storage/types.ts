@@ -1,4 +1,4 @@
-import type { Investment, Rates } from '@/portfolio/types';
+import type { ExchangeRates, Investment } from '@/portfolio/types';
 
 /** Everything the app stores. Writes are all or nothing. */
 export interface PortfolioStorage {
@@ -6,6 +6,7 @@ export interface PortfolioStorage {
   /** Adds new investments and replaces the ones with the same id. */
   saveInvestments(investments: Investment[], options: { removeDemo: boolean }): Promise<void>;
   deleteInvestments(which: 'all' | 'demo'): Promise<void>;
-  getRates(): Promise<Rates>;
-  saveRates(rates: Rates): Promise<void>;
+  getRates(): Promise<ExchangeRates>;
+  /** Replaces the saved rate of every currency given. */
+  saveRates(rates: ExchangeRates): Promise<void>;
 }
