@@ -4,18 +4,27 @@ name: Totals in EUR are still there after the app is closed
 - launchApp:
     clearState: true
 - tapOn: Load demo data
-- assertVisible: €4,464.00
-# The rates are real ones, fetched over the emulator's connection, so the total changes daily.
-- extendedWaitUntil:
-    visible: Converted with the rates of.*
+# The rates are real ones, fetched over the emulator's connection. So the total changes daily, and it
+# can be converted before anything is looked at. The text about the rates is below the fold.
+- scrollUntilVisible:
+    element: Converted with the rates of.*
     timeout: 20000
+# What was paid in a currency doesn't change with the rates.
+- scrollUntilVisible:
+    element: €1,536.00
+    direction: UP
 # The dropdown is Android's own, so the browser tests don't cover it.
+- scrollUntilVisible:
+    element: Currency of the totals, EUR
+    direction: UP
 - tapOn: Currency of the totals, EUR
 - tapOn: GBP
-- assertVisible: Converted with the rates of.*
+- scrollUntilVisible:
+    element: Converted with the rates of.*
 - stopApp
 - launchApp
-- assertVisible: Converted with the rates of.*
+- scrollUntilVisible:
+    element: Converted with the rates of.*
 - tapOn:
     id: tab-investments
 - tapOn: Bramblebot Robotics
