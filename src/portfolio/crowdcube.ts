@@ -1,35 +1,10 @@
-/**
- * Reads the portfolio file that Crowdcube offers for download, by translating each of its rows into
- * the app's own columns. The import then checks them like any other row.
- */
+/** Reads the portfolio file that Crowdcube offers for download. */
 import type { Column } from './columns';
 import { STATUS_NAMES, words } from './names';
-import { formatCsvNumber, parseNumber } from './numbers';
-import type { Currency, Investment } from './types';
+import { plainNumber, type PlatformFile } from './platform-file';
+import type { Currency } from './types';
 
 const SYMBOLS: Record<string, Currency> = { '€': 'EUR', '£': 'GBP', $: 'USD' };
-
-/** What errors call a column, because the file doesn't have the app's names. */
-export const CROWDCUBE_NAMES: Partial<Record<Column, string>> = {
-  company: 'Company Name',
-  date: 'Share Issue Date',
-  amount_invested: 'Total Amount Invested',
-  shares: 'Total Number of Shares',
-  share_price: 'Share Price at Issue',
-};
-
-/** `names` is the header line, lower case with underscores. */
-export function isCrowdcubeFile(names: readonly string[]): boolean {
-  return ['company_name', 'total_amount_invested', 'share_issue_date'].every((name) =>
-    names.includes(name),
-  );
-}
-
-/** Crowdcube writes `1,234.56`. Anything else is passed on, for the usual error message. */
-function plainNumber(text: string): string {
-  const parsed = parseNumber(text, '.');
-  return parsed.kind === 'number' ? formatCsvNumber(parsed.value) : text;
-}
 
 function money(text: string): { currency: Currency | undefined; amount: string } {
   // The share price is written as `="€0.250000"`, so that Excel keeps all its decimals.
@@ -38,7 +13,7 @@ function money(text: string): { currency: Currency | undefined; amount: string }
   return { currency, amount: plainNumber(currency ? value.slice(1).trim() : value) };
 }
 
-export function readCrowdcubeRow(cell: (name: string) => string) {
+function readRow(cell: (name: string) => string) {
   const read = (name: string) => (cell(name).toUpperCase() === 'N/A' ? '' : cell(name));
   const warnings: string[] = [];
 
@@ -84,12 +59,27 @@ export function readCrowdcubeRow(cell: (name: string) => string) {
   return { values, warnings, problem };
 }
 
-/**
- * The file has no industry, country, current value or proceeds, and its status is the company's, not
- * the investment's. A newer download must not erase what was filled in since.
- */
-export function keepStored(incoming: Investment, stored: Investment): Investment {
-  return {
+export const crowdcube: PlatformFile = {
+  matches: (names) =>
+    ['company_name', 'total_amount_invested', 'share_issue_date'].every((name) =>
+      names.includes(name),
+    ),
+
+  note: "Read as a Crowdcube download. Crowdcube's fee is not counted as money invested.",
+
+  columnNames: {
+    company: 'Company Name',
+    date: 'Share Issue Date',
+    amount_invested: 'Total Amount Invested',
+    shares: 'Total Number of Shares',
+    share_price: 'Share Price at Issue',
+  },
+
+  readRow,
+
+  // The file has no industry, country, current value or proceeds, and its status is the company's,
+  // not the investment's.
+  keepStored: (incoming, stored) => ({
     ...incoming,
     company: stored.company,
     industry: stored.industry,
@@ -101,5 +91,5 @@ export function keepStored(incoming: Investment, stored: Investment): Investment
     valuationDate: stored.valuationDate,
     status: incoming.status === 'active' ? stored.status : incoming.status,
     proceeds: stored.proceeds,
-  };
-}
+  }),
+};

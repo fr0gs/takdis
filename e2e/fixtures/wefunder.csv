@@ -1,0 +1,4 @@
+﻿Company,Status,Asset Type,Date Invested,Investment,Current Value,Multiple,Unrealized Returns,Realized Returns
+Accordion Test Orchard,active,company,2024-03-12,1500.00,1500.00,1.00,0.00,0.00
+Otter Test Observatory,active,company,2023-11-05,100.00,350.00,3.50,250.00,0.00
+Periscope Test Bakery,exited,company,2021-06-01,200.00,0.00,2.50,0.00,300.00

@@ -1,10 +1,11 @@
 import { COLUMNS, REQUIRED_COLUMNS, type Column } from './columns';
 import { normalizeText } from './companies';
-import { CROWDCUBE_NAMES, isCrowdcubeFile, keepStored, readCrowdcubeRow } from './crowdcube';
+import { crowdcube } from './crowdcube';
 import { parseCsv, type CsvRow } from './csv';
 import { parseDate } from './dates';
 import { STATUS_NAMES, words } from './names';
 import { formatCsvNumber, parseNumber, type DecimalSeparator } from './numbers';
+import type { PlatformFile } from './platform-file';
 import {
   CURRENCIES,
   PLATFORM_LABELS,
@@ -13,6 +14,9 @@ import {
   type Investment,
   type Platform,
 } from './types';
+import { wefunder } from './wefunder';
+
+const PLATFORM_FILES: readonly PlatformFile[] = [crowdcube, wefunder];
 
 export interface CellError {
   /** The column as the file knows it. */
@@ -245,8 +249,8 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
   if (!header) return failure('This file is empty.');
 
   const names = header.cells.map((name) => words(name).replaceAll(' ', '_'));
-  const crowdcube = isCrowdcubeFile(names);
-  const missing = crowdcube ? [] : REQUIRED_COLUMNS.filter((column) => !names.includes(column));
+  const platformFile = PLATFORM_FILES.find((file) => file.matches(names));
+  const missing = platformFile ? [] : REQUIRED_COLUMNS.filter((column) => !names.includes(column));
   if (missing.length > 0) {
     return failure(
       `The first line must name the columns. Missing: ${list(missing)}. ` +
@@ -261,19 +265,19 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
     (cell, index) => cell !== '' && !COLUMNS.some((column) => column === names[index]),
   );
   const notes: string[] = [];
-  if (crowdcube) {
-    notes.push("Read as a Crowdcube download. Crowdcube's fee is not counted as money invested.");
+  if (platformFile) {
+    notes.push(platformFile.note);
   } else if (unknown.length > 0) {
     notes.push(`Ignored unknown columns: ${list(unknown)}.`);
   }
 
   const cellOf = (row: CsvRow) => (name: string) => row.cells[names.indexOf(name)] ?? '';
   const translate = (row: CsvRow): Translated => {
-    if (!crowdcube) {
+    if (!platformFile) {
       const read: Read = cellOf(row);
       return { read, problem: misaligned(row, names, read), warnings: [] };
     }
-    const { values, warnings, problem } = readCrowdcubeRow(cellOf(row));
+    const { values, warnings, problem } = platformFile.readRow(cellOf(row));
     const tooLong = row.cells.length > names.length;
     return {
       read: (column) => values[column] ?? '',
@@ -281,8 +285,8 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
       warnings,
     };
   };
-  // A Crowdcube row is translated into numbers that need no proof.
-  const decimal = crowdcube ? null : findDecimalSeparator(rows, cellOf);
+  // A platform's row is translated into numbers that need no proof.
+  const decimal = platformFile ? null : findDecimalSeparator(rows, cellOf);
 
   const valid: ValidRow[] = [];
   const failed: FailedRow[] = [];
@@ -301,13 +305,13 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
     if (!facts) {
       const named = errors.map((error) => ({
         ...error,
-        column: (crowdcube && CROWDCUBE_NAMES[error.column as Column]) || error.column,
+        column: platformFile?.columnNames[error.column as Column] ?? error.column,
       }));
       failed.push({ line: row.line, label, errors: named });
       continue;
     }
     warnings.unshift(...fileWarnings);
-    if (!crowdcube && row.cells.length < names.length) {
+    if (!platformFile && row.cells.length < names.length) {
       warnings.push('This row is shorter than the header; the missing values count as empty.');
     }
 
@@ -327,7 +331,9 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
       line: row.line,
       investment,
       warnings,
-      ...(crowdcube && { merge: (stored: Investment) => keepStored(investment, stored) }),
+      ...(platformFile && {
+        merge: (stored: Investment) => platformFile.keepStored(investment, stored),
+      }),
     });
   }
 

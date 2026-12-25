@@ -37,5 +37,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await chooseCsv(page, fixture('crowdcube.csv'));
     await expect(page.getByText("Crowdcube's fee is not counted")).toBeVisible();
     await shot('import-crowdcube');
+    await chooseCsv(page, fixture('wefunder.csv'));
+    await expect(page.getByText('amounts are in US dollars')).toBeVisible();
+    await shot('import-wefunder');
   });
 }

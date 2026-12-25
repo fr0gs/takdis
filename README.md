@@ -46,6 +46,29 @@ The investment fee and the EIS and SEIS details are not stored. The file has no 
 industry, country or proceeds. To add them, export from Settings, fill them in and import that file.
 A newer Crowdcube download keeps them.
 
+## Wefunder downloads
+
+The portfolio file from Wefunder can be imported as it is. The file names no currency, so its
+amounts are read as US dollars. These columns are read:
+
+| Wefunder | Becomes |
+| --- | --- |
+| Company | `company` |
+| Date Invested | `date` |
+| Investment | `amount_invested` |
+| Current Value | `current_value`, while the investment is still held |
+| Status | `status`; an unfamiliar one is `active`, with a warning |
+| Realized Returns | `proceeds`, see below |
+
+Asset Type, Multiple and Unrealized Returns are not stored.
+
+Realized Returns is a gain or loss, so an exited or written off investment received the Investment
+plus the Realized Returns. A loss of the whole amount is read as `written_off`. A gain on an
+investment that is still held is read as money received, with a warning.
+
+The file has no industry, country, instrument or shares. To add them, export from Settings, fill them
+in and import that file. A newer Wefunder download keeps them, and brings the new values.
+
 ## Development
 
 Needs Node 22 and Google Chrome.
