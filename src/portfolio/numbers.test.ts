@@ -1,4 +1,4 @@
-import { formatCsvNumber, parseNumber, parseSmallDecimal } from './numbers';
+import { formatCsvNumber, parseNumber } from './numbers';
 
 const value = (text: string, decimal?: '.' | ',') => {
   const parsed = parseNumber(text, decimal);
@@ -45,13 +45,6 @@ test('uses the known decimal separator for numbers that could be read in two way
   expect(value('1,234', ',')).toBe(1.234);
   expect(value('1.234', ',')).toBe(1234);
   expect(value('1.234', '.')).toBe(1.234);
-});
-
-test('reads exchange rates with a comma or a point', () => {
-  expect(parseSmallDecimal('1.174')).toBe(1.174);
-  expect(parseSmallDecimal('1,174')).toBe(1.174);
-  expect(parseSmallDecimal('0,92')).toBe(0.92);
-  expect(parseSmallDecimal('one')).toBeNull();
 });
 
 test('exported numbers can be read back without context', () => {

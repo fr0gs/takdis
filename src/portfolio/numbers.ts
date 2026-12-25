@@ -75,13 +75,6 @@ export function parseNumber(input: string, decimal: DecimalSeparator | null = nu
   };
 }
 
-/** For a field that never needs thousands separators, such as an exchange rate. */
-export function parseSmallDecimal(input: string): number | null {
-  const separator: DecimalSeparator = input.includes(',') ? ',' : '.';
-  const parsed = parseNumber(input, separator);
-  return parsed.kind === 'number' ? parsed.value : null;
-}
-
 /** Writes a number so that `parseNumber` can always read it back without any context. */
 export function formatCsvNumber(value: number): string {
   let text = String(value);

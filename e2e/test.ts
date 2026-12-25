@@ -16,8 +16,28 @@ const TYPES: Record<string, string> = {
   '.ttf': 'font/ttf',
 };
 
+type RatesService = { online: boolean };
+
+/** 1 GBP = 1.2 EUR and 1 USD = 0.9 EUR, written the service's way round: what one euro is worth. */
+const RATES = [
+  { date: '2025-06-30', base: 'EUR', quote: 'GBP', rate: 1 / 1.2 },
+  { date: '2025-06-30', base: 'EUR', quote: 'USD', rate: 1 / 0.9 },
+];
+
 /** Serves `dist` on a free port, so that worktrees can run their tests at the same time. */
-export const test = base.extend<{ problems: string[] }, { site: string }>({
+export const test = base.extend<{ problems: string[]; rates: RatesService }, { site: string }>({
+  // No test talks to the real rates service. It is offline until a test says otherwise.
+  rates: [
+    async ({ context }, provide) => {
+      const service: RatesService = { online: false };
+      await context.route('https://api.frankfurter.dev/**', (route) =>
+        // An unusable answer rather than a failed request, which the browser would log as an error.
+        route.fulfill({ json: service.online ? RATES : [] }),
+      );
+      await provide(service);
+    },
+    { auto: true },
+  ],
   site: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, provide) => {
@@ -69,11 +89,9 @@ export async function loadDemo(page: Page) {
   await expect(page.getByText('These are invented investments.')).toBeVisible();
 }
 
-export async function saveRates(page: Page, rates: { GBP: string; USD: string }) {
+export async function refreshRates(page: Page) {
   await openTab(page, 'Settings');
-  await page.getByLabel('GBP rate in EUR').fill(rates.GBP);
-  await page.getByLabel('USD rate in EUR').fill(rates.USD);
-  await page.getByRole('button', { name: 'Save rates' }).click();
+  await page.getByRole('button', { name: 'Refresh rates' }).click();
 }
 
 /** Chooses a file on the import screen. */

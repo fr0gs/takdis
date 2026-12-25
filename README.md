@@ -4,6 +4,10 @@ An Android app that shows startup crowdfunding investments from Crowdcube, Repub
 and Wefunder in one place. The investments come from a CSV file and stay on the phone: there is no
 server, no account and no tracking, and Android's cloud backup is turned off for the app.
 
+The app goes online for two things: its own updates, and exchange rates from
+[Frankfurter](https://frankfurter.dev), a free service without keys. The request for rates only
+names the currencies (GBP and USD). The app keeps the answer for 24 hours. Without a connection, the last rates are used.
+
 All data in this repository is invented.
 
 ## The CSV file

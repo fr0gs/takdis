@@ -18,9 +18,21 @@ export const STATUS_LABELS: Record<Status, string> = {
 export const CURRENCIES = ['EUR', 'GBP', 'USD'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export type ForeignCurrency = Exclude<Currency, 'EUR'>;
+export const FOREIGN_CURRENCIES = CURRENCIES.filter(isForeign);
+export function isForeign(currency: string): currency is ForeignCurrency {
+  return currency !== 'EUR' && (CURRENCIES as readonly string[]).includes(currency);
+}
 
-/** How many euros one unit of the currency is worth. Entered by hand in Settings. */
+/** How many euros one unit of the currency is worth. */
 export type Rates = Partial<Record<ForeignCurrency, number>>;
+
+export interface ExchangeRates {
+  rates: Rates;
+  /** The day the rates are from. Null without rates, or for ones typed in an older version. */
+  date: string | null;
+  /** When the app got them, in milliseconds since 1970. Null if it never did. */
+  fetchedAt: number | null;
+}
 
 /** One investment round: one row of the CSV. Dates are `YYYY-MM-DD`. */
 export interface Investment {

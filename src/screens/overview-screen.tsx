@@ -9,7 +9,7 @@ import { Notice } from '@/components/notice';
 import { PlatformSplit } from '@/components/platform-split';
 import { UpdateNotice } from '@/components/update-notice';
 import { useAction } from '@/components/use-action';
-import { formatMoney, formatNumber, plural } from '@/portfolio/format';
+import { formatDate, formatMoney, formatRate, plural } from '@/portfolio/format';
 import { summarize, type MoneyGroup } from '@/portfolio/totals';
 import type { Rates } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
@@ -63,12 +63,12 @@ function Totals({ group, named }: { group: MoneyGroup; named: boolean }) {
 
 function ratesText(rates: Rates): string {
   return Object.entries(rates)
-    .map(([currency, euros]) => `1 ${currency} = ${formatNumber(euros)} EUR`)
+    .map(([currency, euros]) => `1 ${currency} = ${formatRate(euros)} EUR`)
     .join(', ');
 }
 
 export function OverviewScreen() {
-  const { investments, rates, isDemo } = usePortfolio();
+  const { investments, rates, ratesDate, isDemo } = usePortfolio();
   const summary = summarize(investments, rates);
 
   if (investments.length === 0) {
@@ -98,19 +98,20 @@ export function OverviewScreen() {
         <Notice
           action={
             <Button
-              title="Enter exchange rates"
+              title="See exchange rates"
               variant="secondary"
               onPress={() => router.navigate('/settings')}
             />
           }
         >
-          {`To see one total in EUR, enter a rate for ${summary.missingRates.join(' and ')}.`}
+          {`One total in EUR needs a rate for ${summary.missingRates.join(' and ')}, which needs a connection.`}
         </Notice>
       ) : null}
       <View>
         {summary.missingRates.length === 0 && hasForeign ? (
           <AppText variant="small" tone="mutedText">
-            Converted with your rates: {ratesText(rates)}.
+            Converted with {ratesDate ? `the rates of ${formatDate(ratesDate)}` : 'your rates'}:{' '}
+            {ratesText(rates)}.
           </AppText>
         ) : null}
         {summary.valuedAtCost > 0 ? (
