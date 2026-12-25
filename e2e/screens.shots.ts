@@ -34,5 +34,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await chooseCsv(page, fixture('investments.csv'));
     await expect(page.getByTestId('import-summary')).toBeVisible();
     await shot('import');
+    await chooseCsv(page, fixture('crowdcube.csv'));
+    await expect(page.getByText("Crowdcube's fee is not counted")).toBeVisible();
+    await shot('import-crowdcube');
   });
 }

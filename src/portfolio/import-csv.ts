@@ -1,7 +1,9 @@
 import { COLUMNS, REQUIRED_COLUMNS, type Column } from './columns';
 import { normalizeText } from './companies';
+import { CROWDCUBE_NAMES, isCrowdcubeFile, keepStored, readCrowdcubeRow } from './crowdcube';
 import { parseCsv, type CsvRow } from './csv';
 import { parseDate } from './dates';
+import { STATUS_NAMES, words } from './names';
 import { formatCsvNumber, parseNumber, type DecimalSeparator } from './numbers';
 import {
   CURRENCIES,
@@ -10,11 +12,11 @@ import {
   type Currency,
   type Investment,
   type Platform,
-  type Status,
 } from './types';
 
 export interface CellError {
-  column: Column | null;
+  /** The column as the file knows it. */
+  column: string | null;
   message: string;
 }
 
@@ -22,6 +24,8 @@ export interface ValidRow {
   line: number;
   investment: Investment;
   warnings: string[];
+  /** Set when the file knows less than the app, to combine the row with what is stored. */
+  merge?: (stored: Investment) => Investment;
 }
 
 export interface FailedRow {
@@ -49,18 +53,6 @@ const PLATFORM_NAMES: Record<string, Platform> = {
   wefunder: 'wefunder',
 };
 
-const STATUS_NAMES: Record<string, Status> = {
-  '': 'active',
-  active: 'active',
-  'partially exited': 'partially_exited',
-  'partial exit': 'partially_exited',
-  exited: 'exited',
-  exit: 'exited',
-  'written off': 'written_off',
-  'write off': 'written_off',
-  failed: 'written_off',
-};
-
 const NUMBER_COLUMNS = [
   'amount_invested',
   'shares',
@@ -77,10 +69,17 @@ const failure = (fileError: string): ParsedImport => ({
   failed: [],
 });
 
-const words = (text: string) => normalizeText(text.replace(/[_-]+/g, ' '));
 const list = (items: readonly string[]) => items.join(', ');
 
 type Read = (column: Column) => string;
+
+/** One row in the app's columns, whatever kind of file it came from. */
+interface Translated {
+  read: Read;
+  /** Why the row can't be read at all. */
+  problem: string | null;
+  warnings: string[];
+}
 
 /**
  * Looks at every amount in the file for proof of the decimal separator, so that `1,234` in a file
@@ -216,8 +215,12 @@ function misaligned(row: CsvRow, names: readonly string[], read: Read): string |
     const hasMoreAmounts = NUMBER_COLUMNS.some(follows);
     if (provesAlignment || !hasMoreAmounts) return null;
   }
+  return wrongCount(count, names.length);
+}
+
+function wrongCount(values: number, columns: number): string {
   return (
-    `This row has ${count} values but there are ${names.length} columns. ` +
+    `This row has ${values} values but there are ${columns} columns. ` +
     'Put quotes around text or amounts that contain the separator, like "1,234.56".'
   );
 }
@@ -242,7 +245,8 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
   if (!header) return failure('This file is empty.');
 
   const names = header.cells.map((name) => words(name).replaceAll(' ', '_'));
-  const missing = REQUIRED_COLUMNS.filter((column) => !names.includes(column));
+  const crowdcube = isCrowdcubeFile(names);
+  const missing = crowdcube ? [] : REQUIRED_COLUMNS.filter((column) => !names.includes(column));
   if (missing.length > 0) {
     return failure(
       `The first line must name the columns. Missing: ${list(missing)}. ` +
@@ -256,23 +260,38 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
   const unknown = header.cells.filter(
     (cell, index) => cell !== '' && !COLUMNS.some((column) => column === names[index]),
   );
-  const notes = unknown.length > 0 ? [`Ignored unknown columns: ${list(unknown)}.`] : [];
+  const notes: string[] = [];
+  if (crowdcube) {
+    notes.push("Read as a Crowdcube download. Crowdcube's fee is not counted as money invested.");
+  } else if (unknown.length > 0) {
+    notes.push(`Ignored unknown columns: ${list(unknown)}.`);
+  }
 
-  const reader =
-    (row: CsvRow): Read =>
-    (column) =>
-      row.cells[names.indexOf(column)] ?? '';
-  const decimal = findDecimalSeparator(rows, reader);
+  const cellOf = (row: CsvRow) => (name: string) => row.cells[names.indexOf(name)] ?? '';
+  const translate = (row: CsvRow): Translated => {
+    if (!crowdcube) {
+      const read: Read = cellOf(row);
+      return { read, problem: misaligned(row, names, read), warnings: [] };
+    }
+    const { values, warnings, problem } = readCrowdcubeRow(cellOf(row));
+    const tooLong = row.cells.length > names.length;
+    return {
+      read: (column) => values[column] ?? '',
+      problem: tooLong ? wrongCount(row.cells.length, names.length) : problem,
+      warnings,
+    };
+  };
+  // A Crowdcube row is translated into numbers that need no proof.
+  const decimal = crowdcube ? null : findDecimalSeparator(rows, cellOf);
 
   const valid: ValidRow[] = [];
   const failed: FailedRow[] = [];
   const seen = new Map<string, number[]>();
 
   for (const row of rows) {
-    const read = reader(row);
+    const { read, problem, warnings: fileWarnings } = translate(row);
     const label = read('company') || row.cells.find((cell) => cell !== '') || '';
 
-    const problem = misaligned(row, names, read);
     if (problem) {
       failed.push({ line: row.line, label, errors: [{ column: null, message: problem }] });
       continue;
@@ -280,10 +299,15 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
 
     const { errors, warnings, facts } = parseRow(read, decimal, today);
     if (!facts) {
-      failed.push({ line: row.line, label, errors });
+      const named = errors.map((error) => ({
+        ...error,
+        column: (crowdcube && CROWDCUBE_NAMES[error.column as Column]) || error.column,
+      }));
+      failed.push({ line: row.line, label, errors: named });
       continue;
     }
-    if (row.cells.length < names.length) {
+    warnings.unshift(...fileWarnings);
+    if (!crowdcube && row.cells.length < names.length) {
       warnings.push('This row is shorter than the header; the missing values count as empty.');
     }
 
@@ -298,10 +322,12 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
       );
     }
     seen.set(key, [...lines, row.line]);
+    const investment = { id: `${key}#${lines.length + 1}`, ...facts };
     valid.push({
       line: row.line,
-      investment: { id: `${key}#${lines.length + 1}`, ...facts },
+      investment,
       warnings,
+      ...(crowdcube && { merge: (stored: Investment) => keepStored(investment, stored) }),
     });
   }
 

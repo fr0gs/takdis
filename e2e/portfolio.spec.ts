@@ -149,6 +149,20 @@ test('a company name with special characters opens', async ({ page }) => {
   await expect(page.getByTestId('round')).toHaveCount(1);
 });
 
+test('imports a Crowdcube download as it is', async ({ page }) => {
+  await page.goto('/import');
+  await chooseCsv(page, fixture('crowdcube.csv'));
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toHaveText('New2Changed0Already imported0With errors1');
+  await expect(page.getByText("Crowdcube's fee is not counted")).toBeVisible();
+  await expect(page.getByTestId('failed-row')).toContainText('Share Issue Date: This value is');
+  await expect(page.getByTestId('planned-row').filter({ hasText: 'MARZIPAN' })).toContainText(
+    'Crowdcube calls this company "Dissolved"',
+  );
+  await page.getByRole('button', { name: 'Import 2 investments' }).click();
+  await expect(page.getByTestId('company-row')).toHaveCount(2);
+});
+
 test('imports a file after a preview, and never adds a row twice', async ({ page }) => {
   await loadDemo(page);
   await openTab(page, 'Settings');
