@@ -1,0 +1,35 @@
+import { loadDemo, openTab, saveRates, chooseCsv, expect, fixture, test } from './test';
+
+// Pictures for pull requests: `npm run screenshots`. They only ever show invented data.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`screenshots in ${scheme}`, async ({ page }) => {
+    const shot = async (name: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500); // the screen transition
+      await page.screenshot({ path: `screenshots/${name}-${scheme}.png` });
+    };
+    await page.emulateMedia({ colorScheme: scheme });
+    await loadDemo(page);
+    await shot('overview-currencies');
+    await saveRates(page, { GBP: '1.17', USD: '0.92' });
+    await expect(page.getByText('Rates saved.')).toBeVisible();
+    await shot('settings');
+    await openTab(page, 'Overview');
+    await shot('overview');
+    await openTab(page, 'Investments');
+    await shot('investments');
+    await page.getByTestId('company-row').filter({ hasText: 'Bramblebot' }).click();
+    await expect(page.getByTestId('round')).toHaveCount(3);
+    await shot('company');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('checkbox', { name: 'Energy' }).click();
+    await shot('filters');
+    await page.goBack();
+    await openTab(page, 'Settings');
+    await page.getByRole('button', { name: 'Import a CSV file' }).click();
+    await chooseCsv(page, fixture('investments.csv'));
+    await expect(page.getByTestId('import-summary')).toBeVisible();
+    await shot('import');
+  });
+}

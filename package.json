@@ -49,12 +49,18 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "lint": "expo lint"
+    "start": "APP_VARIANT=development expo start --dev-client",
+    "web": "APP_VARIANT=development expo start --web",
+    "lint": "eslint . --max-warnings 0",
+    "types:routes": "expo customize tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "doctor": "EXPO_OFFLINE=1 EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS=1 expo-doctor",
+    "test": "jest",
+    "export:web": "expo export --platform web --output-dir dist",
+    "e2e": "playwright test",
+    "screenshots": "npm run export:web && SCREENSHOTS=1 playwright test",
+    "verify": "node scripts/verify.mjs",
+    "verify:native": "node scripts/verify-native.mjs"
   },
   "private": true,
   "jest": {

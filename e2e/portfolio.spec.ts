@@ -1,0 +1,219 @@
+import { readFile } from 'node:fs/promises';
+
+import { chooseCsv, expect, fixture, loadDemo, openTab, saveRates, test } from './test';
+
+const COLUMNS =
+  'platform,company,industry,country,date,instrument,currency,amount_invested,shares,' +
+  'share_price,current_value,valuation_date,status,proceeds';
+
+test('an empty portfolio offers an import and demo data', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'No investments yet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import a CSV file' })).toBeVisible();
+  await loadDemo(page);
+});
+
+test('shows one total per currency until both rates are known, then one in EUR', async ({ page }) => {
+  await loadDemo(page);
+  await expect(page.getByTestId('totals-EUR')).toContainText('€4,464.00');
+  await expect(page.getByTestId('totals-GBP')).toContainText('£2,445.00');
+  await expect(page.getByTestId('totals-USD')).toContainText('US$2,650.00');
+  await expect(page.getByText('enter a rate for GBP and USD')).toBeVisible();
+
+  await saveRates(page, { GBP: '1,2', USD: '0.9' });
+  await expect(page.getByText('Rates saved.')).toBeVisible();
+  await openTab(page, 'Overview');
+
+  const total = page.getByTestId('totals-EUR');
+  await expect(total).toContainText('€9,783.00'); // 4464 + 2445 × 1.2 + 2650 × 0.9
+  await expect(total).toContainText('Total invested€8,835.00');
+  await expect(total).toContainText('Received€1,836.00');
+  await expect(total).toContainText('+€2,784.00 (+31.5%)');
+  await expect(total.getByTestId('split-crowdcube')).toContainText('3 companies€4,110.00');
+  await expect(total.getByTestId('split-republic_europe')).toContainText('5 companies€3,288.00');
+  await expect(total.getByTestId('split-wefunder')).toContainText('4 companies€2,385.00');
+  await expect(page.getByTestId('totals-GBP')).toHaveCount(0);
+  await expect(page.getByText('Companies11')).toBeVisible();
+});
+
+test('refuses a rate that is not a number', async ({ page }) => {
+  await loadDemo(page);
+  await saveRates(page, { GBP: 'abc', USD: '0.9' });
+  await expect(page.getByRole('alert')).toContainText('The GBP rate must be a number above 0');
+});
+
+test('search and filters combine', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Investments');
+  const rows = page.getByTestId('company-row');
+  await expect(page.getByTestId('list-totals')).toContainText('11 companies');
+
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('checkbox', { name: 'Republic Europe' }).click();
+  await page.getByRole('checkbox', { name: 'Energy' }).click();
+  await page.getByRole('checkbox', { name: 'Robotics' }).click();
+  await page.getByRole('button', { name: 'Show 2 companies' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Bramblebot Robotics');
+  await expect(rows.nth(0)).toContainText('1 of 3 rounds');
+  await expect(rows.nth(1)).toContainText('Tidewell Marine');
+
+  await page.getByLabel('Search companies').fill('tide');
+  await expect(rows).toHaveCount(1);
+  await page.getByRole('button', { name: 'Filters (3)' }).click();
+  await page.getByRole('checkbox', { name: 'Portugal' }).click();
+  await page.getByRole('checkbox', { name: 'Written off' }).click();
+  await page.getByRole('button', { name: 'Show 0 companies' }).click();
+  await page.getByRole('button', { name: 'Clear search and filters' }).click();
+  await expect(page.getByTestId('list-totals')).toContainText('11 companies');
+});
+
+test('nothing in the list or the tab bar is cut off or out of line', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Investments');
+  const row = page.getByTestId('company-row').filter({ hasText: 'Casa Tejado Solar' });
+  const name = await row.getByText('Casa Tejado Solar').boundingBox();
+  const value = await row.getByText('€1,536.00').boundingBox();
+  expect(value!.y).toBe(name!.y);
+  expect(value!.x).toBeGreaterThan(name!.x + name!.width);
+
+  for (const label of ['Overview', 'Investments', 'Settings']) {
+    const hidden = await page
+      .getByRole('tab', { name: label })
+      .getByText(label)
+      .evaluate((element) => element.scrollHeight - element.clientHeight);
+    expect(hidden).toBeLessThanOrEqual(0);
+  }
+});
+
+test('a company shows every round in the currency that was paid', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Investments');
+  await page.getByTestId('company-row').filter({ hasText: 'Bramblebot Robotics' }).click();
+  const rounds = page.getByTestId('round');
+  await expect(rounds).toHaveCount(3);
+  await expect(rounds.nth(0)).toContainText('PlatformRepublic Europe');
+  await expect(rounds.nth(0)).toContainText('InstrumentConvertible');
+  await expect(rounds.nth(0)).toContainText('Not known, counts as the amount paid');
+  await expect(rounds.nth(2)).toContainText('Shares400');
+  await expect(rounds.nth(2)).toContainText('£1,320.00 on 30 Jun 2025');
+  await expect(rounds.nth(2)).toContainText('+£820.00 (+164%)');
+});
+
+test('a company name with special characters opens', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Investments');
+  await page.getByTestId('company-row').filter({ hasText: 'Harbor & Finch Coffee' }).click();
+  await expect(page.getByTestId('round')).toHaveCount(1);
+});
+
+test('imports a file after a preview, and never adds a row twice', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Settings');
+  await page.getByRole('button', { name: 'Import a CSV file' }).click();
+  await chooseCsv(page, fixture('investments.csv'));
+
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toHaveText('New2Changed0Already imported0With errors2');
+  const failed = page.getByTestId('failed-row');
+  await expect(failed.nth(0)).toContainText('Line 4: Nonsense Test Labs');
+  await expect(failed.nth(0)).toContainText('date: "2022-02-31" is not a real date.');
+  await expect(failed.nth(0)).toContainText('amount_invested: "£100" is not a number.');
+  await expect(failed.nth(1)).toContainText('platform: "Kickstarter" is not a known platform.');
+  await expect(page.getByText('Importing removes the invented demo investments.')).toBeVisible();
+  await page.getByRole('button', { name: 'Import 2 investments' }).click();
+
+  const totals = page.getByTestId('list-totals');
+  await expect(totals).toContainText('2 companies');
+  await expect(totals).toContainText('€2,500.00 now, €1,734.56 invested');
+
+  await openTab(page, 'Settings');
+  await page.getByRole('button', { name: 'Import a CSV file' }).click();
+  await chooseCsv(page, fixture('investments.csv'));
+  await expect(summary).toHaveText('New0Changed0Already imported2With errors2');
+  await expect(page.getByText('There is nothing new to import')).toBeVisible();
+
+  // The same purchases written the European way, with one new value and one corrected row.
+  await chooseCsv(page, fixture('investments-corrected.csv'));
+  await expect(summary).toHaveText('New1Changed1Already imported1With errors0');
+  await expect(page.getByText('Changes: current value, valuation date')).toBeVisible();
+  await page.getByRole('button', { name: 'Import 2 investments' }).click();
+  await expect(totals).toContainText('3 companies');
+  await expect(totals).toContainText('€3,100.50 now, €1,834.56 invested');
+});
+
+test('explains why a file can’t be read', async ({ page }) => {
+  await page.goto('/import');
+  await chooseCsv(page, fixture('not-investments.csv'));
+  await expect(page.getByRole('alert')).toContainText('The first line must name the columns.');
+});
+
+test('exports everything and a blank template', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Settings');
+  const download = async (name: string) => {
+    const started = page.waitForEvent('download');
+    await page.getByRole('button', { name }).click();
+    const file = await started;
+    return { name: file.suggestedFilename(), path: await file.path() };
+  };
+
+  const template = await download('Save a blank template');
+  expect(template.name).toBe('portfolio-template.csv');
+  expect((await readFile(template.path, 'utf8')).replace('\ufeff', '').trim()).toBe(COLUMNS);
+
+  const all = await download('Save all investments');
+  expect(all.name).toMatch(/^portfolio-demo-\d{4}-\d{2}-\d{2}\.csv$/);
+  const lines = (await readFile(all.path, 'utf8')).replace('\ufeff', '').trim().split('\r\n');
+  expect(lines).toHaveLength(15);
+  expect(lines[0]).toBe(COLUMNS);
+
+  // The export can be imported again.
+  await page.getByRole('button', { name: 'Import a CSV file' }).click();
+  await chooseCsv(page, all.path);
+  await expect(page.getByTestId('import-summary')).toContainText('New14');
+  await expect(page.getByTestId('import-summary')).toContainText('With errors0');
+});
+
+test('deletes everything only after asking', async ({ page }) => {
+  await loadDemo(page);
+  await openTab(page, 'Settings');
+  await page.getByRole('button', { name: 'Delete demo data' }).click();
+  await page.getByRole('button', { name: 'Keep them' }).click();
+  await page.getByRole('button', { name: 'Delete demo data' }).click();
+  await page.getByRole('button', { name: 'Yes, delete demo data' }).click();
+  await openTab(page, 'Overview');
+  await expect(page.getByRole('heading', { name: 'No investments yet' })).toBeVisible();
+});
+
+test('settings shows the version and the update ID', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByText('Version1.0.0')).toBeVisible();
+  await expect(page.getByText('Update IDNone, as installed')).toBeVisible();
+});
+
+for (const [scheme, background] of [
+  ['light', 'rgb(255, 255, 255)'],
+  ['dark', 'rgb(25, 25, 25)'],
+] as const) {
+  test(`follows the ${scheme} setting and fits the screen`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await loadDemo(page);
+    for (const tab of ['Overview', 'Investments', 'Settings'] as const) {
+      await openTab(page, tab);
+      const heading = page.getByRole('heading', { name: tab, exact: true });
+      await expect(heading).toBeVisible();
+      const seen = await heading.evaluate((element) => {
+        let node: Element | null = element;
+        while (node && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') {
+          node = node.parentElement;
+        }
+        return {
+          background: node && getComputedStyle(node).backgroundColor,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(seen).toEqual({ background, overflow: 0 });
+    }
+  });
+}
