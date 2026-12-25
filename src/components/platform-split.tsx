@@ -1,44 +1,50 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatMoney, formatPercent, plural } from '@/portfolio/format';
-import type { MoneyGroup } from '@/portfolio/totals';
+import type { PlatformShare } from '@/portfolio/totals';
 import { PLATFORM_LABELS } from '@/portfolio/types';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
 
-/** How the current value is divided. The rows carry the numbers; the bar is only a picture of them. */
-export function PlatformSplit({ group }: { group: MoneyGroup }) {
+/**
+ * How the current value is divided, in the currencies that were paid. The rows carry the numbers;
+ * the bar is only a picture of them, and needs one currency to compare the platforms in.
+ */
+export function PlatformSplit({ platforms }: { platforms: PlatformShare[] }) {
   const { colors } = useTheme();
+  const parts = platforms.filter(({ share }) => share !== null && share > 0);
   return (
     <View style={styles.split}>
-      {group.value > 0 ? (
+      {parts.length > 0 ? (
         <View style={styles.bar} aria-hidden importantForAccessibility="no-hide-descendants">
-          {group.platforms
-            .filter((share) => share.value > 0)
-            .map((share) => (
-              <View
-                key={share.platform}
-                style={{ flex: share.value, backgroundColor: colors.platforms[share.platform] }}
-              />
-            ))}
+          {parts.map(({ platform, share }) => (
+            <View
+              key={platform}
+              style={{ flex: share!, backgroundColor: colors.platforms[platform] }}
+            />
+          ))}
         </View>
       ) : null}
-      {group.platforms.map((share) => (
-        <View key={share.platform} style={styles.row} testID={`split-${share.platform}`}>
-          <View style={[styles.swatch, { backgroundColor: colors.platforms[share.platform] }]} />
+      {platforms.map(({ platform, companies, amounts, share }) => (
+        <View key={platform} style={styles.row} testID={`split-${platform}`}>
+          <View style={[styles.swatch, { backgroundColor: colors.platforms[platform] }]} />
           <View style={styles.name}>
-            <AppText>{PLATFORM_LABELS[share.platform]}</AppText>
+            <AppText>{PLATFORM_LABELS[platform]}</AppText>
             <AppText variant="small" tone="mutedText">
-              {plural(share.companies, 'company', 'companies')}
+              {plural(companies, 'company', 'companies')}
+              {share === null ? '' : ` · ${formatPercent(share)}`}
             </AppText>
           </View>
           <View style={styles.amounts}>
-            <AppText variant="strong">{formatMoney(share.value, group.currency)}</AppText>
-            <AppText variant="small" tone="mutedText">
-              {group.value > 0 ? `${formatPercent(share.value / group.value)} · ` : ''}
-              {formatMoney(share.invested, group.currency)} invested
-            </AppText>
+            {amounts.map(({ currency, value, invested }) => (
+              <View key={currency} style={styles.amount}>
+                <AppText variant="strong">{formatMoney(value, currency)}</AppText>
+                <AppText variant="small" tone="mutedText">
+                  {formatMoney(invested, currency)} invested
+                </AppText>
+              </View>
+            ))}
           </View>
         </View>
       ))}
@@ -53,5 +59,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   swatch: { width: 12, height: 12, borderRadius: 3, marginTop: 6 },
   name: { flex: 1 },
-  amounts: { alignItems: 'flex-end' },
+  amounts: { gap: spacing.sm },
+  amount: { alignItems: 'flex-end' },
 });

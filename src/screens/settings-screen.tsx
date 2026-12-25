@@ -60,7 +60,7 @@ function ExchangeRates() {
   return (
     <Section title="Exchange rates">
       <AppText tone="mutedText">
-        Used to show totals in EUR. Without them, each currency has its own total.
+        Used to show totals in one currency. Without them, each currency has its own total.
       </AppText>
       {FOREIGN.map((currency) => (
         <View key={currency} style={styles.rate}>

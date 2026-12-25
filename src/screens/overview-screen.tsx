@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { CurrencyPicker } from '@/components/currency-picker';
 import { GainText } from '@/components/gain-text';
 import { Fact, Screen, Section } from '@/components/layout';
 import { Notice } from '@/components/notice';
@@ -10,8 +12,8 @@ import { PlatformSplit } from '@/components/platform-split';
 import { UpdateNotice } from '@/components/update-notice';
 import { useAction } from '@/components/use-action';
 import { formatMoney, formatNumber, plural } from '@/portfolio/format';
-import { summarize, type MoneyGroup } from '@/portfolio/totals';
-import type { Rates } from '@/portfolio/types';
+import { defaultCurrency, summarize, type Money, type Summary } from '@/portfolio/totals';
+import type { Currency, Rates } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing } from '@/theme';
 
@@ -36,27 +38,70 @@ function EmptyPortfolio() {
   );
 }
 
-function Totals({ group, named }: { group: MoneyGroup; named: boolean }) {
+/** One line per currency. That is a single line, unless a rate is missing. */
+function moneyLines(totals: Money[], amount: 'invested' | 'proceeds'): string {
+  return totals.map((money) => formatMoney(money[amount], money.currency)).join('\n');
+}
+
+function Totals({
+  summary: { totals, platforms, missingRates },
+  currency,
+  onCurrencyChange,
+}: {
+  summary: Summary;
+  currency: Currency;
+  onCurrencyChange: (currency: Currency) => void;
+}) {
+  const received = totals.filter((money) => money.proceeds > 0);
   return (
-    <View style={styles.group} testID={`totals-${group.currency}`}>
+    <View style={styles.totals} testID="totals">
       <View>
-        <AppText tone="mutedText">
-          {named ? `Current value in ${group.currency}` : 'Current value'}
-        </AppText>
-        <AppText variant="hero" numberOfLines={1} adjustsFontSizeToFit>
-          {formatMoney(group.value, group.currency)}
-        </AppText>
+        <View style={styles.header}>
+          <AppText tone="mutedText">Current value</AppText>
+          <CurrencyPicker
+            label="Currency of the totals"
+            value={currency}
+            onChange={onCurrencyChange}
+          />
+        </View>
+        {totals.map((money) => (
+          <AppText
+            key={money.currency}
+            variant={totals.length > 1 ? 'title' : 'hero'}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatMoney(money.value, money.currency)}
+          </AppText>
+        ))}
       </View>
+      {missingRates.length > 0 ? (
+        <Notice
+          action={
+            <Button
+              title="Enter exchange rates"
+              variant="secondary"
+              onPress={() => router.navigate('/settings')}
+            />
+          }
+        >
+          {`To see one total in ${currency}, enter a rate for ${missingRates.join(' and ')}.`}
+        </Notice>
+      ) : null}
       <View style={styles.facts}>
-        <Fact label="Total invested">{formatMoney(group.invested, group.currency)}</Fact>
-        {group.proceeds > 0 ? (
-          <Fact label="Received">{formatMoney(group.proceeds, group.currency)}</Fact>
+        <Fact label="Total invested">{moneyLines(totals, 'invested')}</Fact>
+        {received.length > 0 ? (
+          <Fact label="Received">{moneyLines(received, 'proceeds')}</Fact>
         ) : null}
         <Fact label="Gain or loss">
-          <GainText money={group} />
+          <View style={styles.gains}>
+            {totals.map((money) => (
+              <GainText key={money.currency} money={money} />
+            ))}
+          </View>
         </Fact>
       </View>
-      <PlatformSplit group={group} />
+      <PlatformSplit platforms={platforms} />
     </View>
   );
 }
@@ -69,7 +114,9 @@ function ratesText(rates: Rates): string {
 
 export function OverviewScreen() {
   const { investments, rates, isDemo } = usePortfolio();
-  const summary = summarize(investments, rates);
+  const [chosen, setChosen] = useState<Currency | null>(null);
+  const currency = chosen ?? defaultCurrency(investments, rates);
+  const summary = summarize(investments, rates, currency);
 
   if (investments.length === 0) {
     return (
@@ -80,35 +127,22 @@ export function OverviewScreen() {
     );
   }
 
-  const hasForeign = investments.some((investment) => investment.currency !== 'EUR');
+  const isConverted =
+    summary.missingRates.length === 0 &&
+    investments.some((investment) => investment.currency !== currency);
   return (
     <Screen insideTabs>
       <UpdateNotice />
       {isDemo ? (
         <Notice>These are invented investments. Importing your own file replaces them.</Notice>
       ) : null}
-      {summary.groups.map((group) => (
-        <Totals key={group.currency} group={group} named={summary.groups.length > 1} />
-      ))}
+      <Totals summary={summary} currency={currency} onCurrencyChange={setChosen} />
       <View style={styles.facts}>
         <Fact label="Companies">{String(summary.companies)}</Fact>
         <Fact label="Investments">{String(investments.length)}</Fact>
       </View>
-      {summary.missingRates.length > 0 ? (
-        <Notice
-          action={
-            <Button
-              title="Enter exchange rates"
-              variant="secondary"
-              onPress={() => router.navigate('/settings')}
-            />
-          }
-        >
-          {`To see one total in EUR, enter a rate for ${summary.missingRates.join(' and ')}.`}
-        </Notice>
-      ) : null}
       <View>
-        {summary.missingRates.length === 0 && hasForeign ? (
+        {isConverted ? (
           <AppText variant="small" tone="mutedText">
             Converted with your rates: {ratesText(rates)}.
           </AppText>
@@ -125,6 +159,8 @@ export function OverviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.lg },
+  totals: { gap: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   facts: { gap: spacing.xs },
+  gains: { flexShrink: 1, alignItems: 'flex-end' },
 });
