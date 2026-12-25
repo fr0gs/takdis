@@ -19,6 +19,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot('overview');
     await page.getByRole('combobox', { name: 'Currency of the totals' }).selectOption('GBP');
     await shot('overview-in-gbp');
+    await page.getByTestId('split-crowdcube').click();
+    await expect(page.getByTestId('company-row')).toHaveCount(3);
+    await shot('investments-of-a-platform');
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await page.getByRole('button', { name: 'Show 11 companies' }).click();
+    await openTab(page, 'Overview');
     await openTab(page, 'Investments');
     await shot('investments');
     await page.getByTestId('company-row').filter({ hasText: 'Bramblebot' }).click();

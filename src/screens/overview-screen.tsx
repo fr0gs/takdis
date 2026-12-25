@@ -11,9 +11,11 @@ import { Notice } from '@/components/notice';
 import { PlatformSplit } from '@/components/platform-split';
 import { UpdateNotice } from '@/components/update-notice';
 import { useAction } from '@/components/use-action';
+import { NO_FILTERS } from '@/portfolio/filters';
 import { formatDate, formatMoney, formatRate, plural } from '@/portfolio/format';
 import { defaultCurrency, summarize, type Money, type Summary } from '@/portfolio/totals';
-import type { Currency, Rates } from '@/portfolio/types';
+import type { Currency, Platform, Rates } from '@/portfolio/types';
+import { useFilters } from '@/state/filters-provider';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing } from '@/theme';
 
@@ -52,7 +54,15 @@ function Totals({
   currency: Currency;
   onCurrencyChange: (currency: Currency) => void;
 }) {
+  const { setFilters } = useFilters();
   const received = totals.filter((money) => money.proceeds > 0);
+
+  function showPlatform(platform: Platform) {
+    // The search and the other filters are cleared, so that the list has every company of the row.
+    setFilters({ ...NO_FILTERS, platforms: [platform] });
+    router.navigate('/investments');
+  }
+
   return (
     <View style={styles.totals} testID="totals">
       <View>
@@ -101,7 +111,7 @@ function Totals({
           </View>
         </Fact>
       </View>
-      <PlatformSplit platforms={platforms} />
+      <PlatformSplit platforms={platforms} onSelect={showPlatform} />
     </View>
   );
 }

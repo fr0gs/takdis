@@ -113,6 +113,8 @@ export function InvestmentsScreen() {
 
   return (
     <FlatList
+      // A new list for other platforms, so that it doesn't open where the last one was scrolled to.
+      key={filters.platforms.join()}
       data={matches}
       keyExtractor={(match) => match.company.key}
       renderItem={({ item }) => <CompanyRow match={item} rates={usableRates} />}
