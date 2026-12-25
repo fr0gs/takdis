@@ -5,7 +5,8 @@ name: Totals in EUR are still there after the app is closed
     clearState: true
 - tapOn: Load demo data
 - assertVisible: €4,464.00
-- tapOn: Settings
+- tapOn:
+    id: tab-settings
 - tapOn: GBP rate in EUR
 - inputText: '1.2'
 - tapOn: USD rate in EUR
@@ -13,11 +14,13 @@ name: Totals in EUR are still there after the app is closed
 - hideKeyboard
 - tapOn: Save rates
 - assertVisible: Rates saved.
-- tapOn: Overview
+- tapOn:
+    id: tab-overview
 - assertVisible: €9,783.00
 - stopApp
 - launchApp
 - assertVisible: €9,783.00
-- tapOn: Investments
+- tapOn:
+    id: tab-investments
 - tapOn: Bramblebot Robotics
 - assertVisible: 3 rounds

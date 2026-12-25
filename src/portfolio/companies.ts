@@ -30,7 +30,7 @@ export function groupByCompany(investments: readonly Investment[]): Company[] {
   }
   return [...groups]
     .map(([key, unsorted]) => {
-      const rounds = unsorted.toSorted((a, b) => b.date.localeCompare(a.date));
+      const rounds = [...unsorted].sort((a, b) => b.date.localeCompare(a.date));
       return {
         key,
         name: rounds[0]!.company,

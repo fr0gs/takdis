@@ -18,6 +18,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Overview',
+          tabBarButtonTestID: 'tab-overview',
           tabBarIcon: ({ color }) => <Icon name="donut_large" color={color} />,
         }}
       />
@@ -25,6 +26,7 @@ export default function TabsLayout() {
         name="investments"
         options={{
           title: 'Investments',
+          tabBarButtonTestID: 'tab-investments',
           tabBarIcon: ({ color }) => <Icon name="list" color={color} />,
         }}
       />
@@ -32,6 +34,7 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: 'Settings',
+          tabBarButtonTestID: 'tab-settings',
           tabBarIcon: ({ color }) => <Icon name="settings" color={color} />,
         }}
       />
