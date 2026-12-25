@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { ExchangeRates, Investment, Rates } from '@/portfolio/types';
+import type { EditableField, ExchangeRates, Investment, Rates } from '@/portfolio/types';
 
 import type { PortfolioStorage } from './types';
 
@@ -39,6 +39,11 @@ const MIGRATIONS = [
    );`,
   `ALTER TABLE rates ADD COLUMN date TEXT;
    ALTER TABLE rates ADD COLUMN fetchedAt INTEGER;`,
+  // `edited` has the names of the fields that were set by hand, separated by spaces. Nothing could
+  // be changed by hand before, so every stored date is the one that came with the investment.
+  `ALTER TABLE investments ADD COLUMN edited TEXT NOT NULL DEFAULT '';
+   ALTER TABLE investments ADD COLUMN downloadDate TEXT NOT NULL DEFAULT '';
+   UPDATE investments SET downloadDate = date;`,
 ];
 
 const FIELDS = [
@@ -57,10 +62,12 @@ const FIELDS = [
   'valuationDate',
   'status',
   'proceeds',
+  'downloadDate',
+  'edited',
   'isDemo',
 ] as const satisfies readonly (keyof Investment)[];
 
-type InvestmentRow = Omit<Investment, 'isDemo'> & { isDemo: number };
+type InvestmentRow = Omit<Investment, 'edited' | 'isDemo'> & { edited: string; isDemo: number };
 
 async function migrate(db: Database): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -97,7 +104,11 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
       const rows = await db.getAllAsync<InvestmentRow>(
         `SELECT ${FIELDS.join(', ')} FROM investments ORDER BY date, id`,
       );
-      return rows.map((row) => ({ ...row, isDemo: row.isDemo === 1 }));
+      return rows.map((row) => ({
+        ...row,
+        edited: row.edited ? (row.edited.split(' ') as EditableField[]) : [],
+        isDemo: row.isDemo === 1,
+      }));
     },
     async saveInvestments(investments, { removeDemo }) {
       const db = await database();
@@ -109,6 +120,7 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
              VALUES (${FIELDS.map(() => '?').join(', ')})`,
             FIELDS.map((field) => {
               const value = investment[field];
+              if (Array.isArray(value)) return value.join(' ');
               return typeof value === 'boolean' ? Number(value) : value;
             }),
           );

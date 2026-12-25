@@ -5,20 +5,22 @@ import { radius, spacing, useTheme } from '@/theme';
 import { AppText } from './app-text';
 import { Icon } from './icon';
 
-/** One choice out of several that can be combined. */
+/** One choice out of several. As a checkbox they combine; as a radio button only one is chosen. */
 export function Chip({
   label,
   selected,
   onPress,
+  role = 'checkbox',
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  role?: 'checkbox' | 'radio';
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
-      role="checkbox"
+      role={role}
       aria-checked={selected}
       aria-label={label}
       onPress={onPress}

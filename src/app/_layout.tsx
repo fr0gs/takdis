@@ -37,6 +37,7 @@ function Screens() {
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="company/[company]" options={{ title: '' }} />
+      <Stack.Screen name="edit" options={{ title: 'Edit round' }} />
       <Stack.Screen name="filters" options={{ title: 'Filters', presentation: 'modal' }} />
       <Stack.Screen name="import" options={{ title: 'Import' }} />
     </Stack>

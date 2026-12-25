@@ -1,14 +1,32 @@
-import { Stack } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { GainText } from '@/components/gain-text';
+import { Icon } from '@/components/icon';
 import { Divider, Fact, Screen, Section } from '@/components/layout';
 import { formatDate, formatMoney, formatNumber, plural } from '@/portfolio/format';
 import { eurRates, totalMoney } from '@/portfolio/totals';
 import { PLATFORM_LABELS, STATUS_LABELS, type Investment } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
-import { spacing } from '@/theme';
+import { spacing, TOUCH_SIZE, useTheme } from '@/theme';
+
+function EditButton({ round }: { round: Investment }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      role="button"
+      aria-label={`Edit the round of ${formatDate(round.date)}`}
+      onPress={() => router.push({ pathname: '/edit', params: { id: round.id } })}
+      style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+    >
+      <Icon name="edit" size={18} color={colors.accent} />
+      <AppText variant="strong" tone="accent">
+        Edit
+      </AppText>
+    </Pressable>
+  );
+}
 
 function currentValueText({ status, currency, currentValue, valuationDate }: Investment): string {
   if (status === 'exited' || status === 'written_off') return 'No longer held';
@@ -23,7 +41,10 @@ function Round({ round }: { round: Investment }) {
   const [money] = totalMoney([round], null);
   return (
     <View style={styles.round} testID="round">
-      <AppText variant="strong">{formatDate(round.date)}</AppText>
+      <View style={styles.roundHeader}>
+        <AppText variant="strong">{formatDate(round.date)}</AppText>
+        <EditButton round={round} />
+      </View>
       <Fact label="Platform">{PLATFORM_LABELS[round.platform]}</Fact>
       {round.instrument ? <Fact label="Instrument">{round.instrument}</Fact> : null}
       <Fact label="Status">{STATUS_LABELS[round.status]}</Fact>
@@ -86,4 +107,14 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
 
 const styles = StyleSheet.create({
   round: { gap: spacing.xs },
+  roundHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  edit: {
+    minHeight: TOUCH_SIZE,
+    minWidth: TOUCH_SIZE,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+  },
+  pressed: { opacity: 0.6 },
 });

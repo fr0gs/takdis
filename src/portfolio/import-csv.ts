@@ -1,4 +1,10 @@
-import { COLUMNS, REQUIRED_COLUMNS, type Column } from './columns';
+import {
+  COLUMNS,
+  EDITABLE_COLUMNS,
+  NO_DOWNLOAD_DATE,
+  REQUIRED_COLUMNS,
+  type Column,
+} from './columns';
 import { normalizeText } from './companies';
 import { crowdcube } from './crowdcube';
 import { parseCsv, type CsvRow } from './csv';
@@ -9,9 +15,11 @@ import type { PlatformFile } from './platform-file';
 import { republicEurope } from './republic-europe';
 import {
   CURRENCIES,
+  EDITABLE_FIELDS,
   PLATFORM_LABELS,
   STATUSES,
   type Currency,
+  type EditableField,
   type Investment,
   type Platform,
 } from './types';
@@ -29,6 +37,8 @@ export interface ValidRow {
   line: number;
   investment: Investment;
   warnings: string[];
+  /** The fields that can be changed by hand and that the file has something in. */
+  given: EditableField[];
   /** Set when the file knows less than the app, to combine the row with what is stored. */
   merge?: (stored: Investment) => Investment;
 }
@@ -102,7 +112,8 @@ function findDecimalSeparator(rows: readonly CsvRow[], reader: (row: CsvRow) => 
   return found.size === 1 ? [...found][0]! : null;
 }
 
-function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
+/** Checks one row in the app's columns. A change made by hand in the app goes through here too. */
+export function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
   const errors: CellError[] = [];
   const warnings: string[] = [];
   const fail = (column: Column, message: string) => {
@@ -130,7 +141,7 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
     return null;
   };
 
-  const readDate = (column: 'date' | 'valuation_date'): string | null => {
+  const readDate = (column: 'date' | 'valuation_date' | 'download_date'): string | null => {
     const text = read(column);
     if (text === '') return null;
     const parsed = parseDate(text);
@@ -165,7 +176,23 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
     fail('status', `"${read('status')}" is not a known status. Use ${list(STATUSES)}.`);
   }
 
+  /** The names of the columns that were set by hand, as the export lists them. */
+  const readEdited = (): EditableField[] => {
+    const names = read('hand_edited').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    const known: readonly string[] = Object.values(EDITABLE_COLUMNS);
+    const other = names.filter((name) => !known.includes(name));
+    if (other.length > 0) {
+      fail('hand_edited', `"${list(other)}" can't be changed by hand. Leave this column as exported.`);
+    }
+    return EDITABLE_FIELDS.filter((field) => names.includes(EDITABLE_COLUMNS[field]));
+  };
+
   const date = read('date') === '' ? '' : readDate('date');
+  // What a platform's download says, when the date has been changed since.
+  const stated = read('download_date').toLowerCase();
+  const downloadDate =
+    stated === NO_DOWNLOAD_DATE ? '' : stated === '' ? date : readDate('download_date');
+  const edited = readEdited();
   const valuationDate = readDate('valuation_date');
   const amountInvested = readNumber('amount_invested');
   const shares = readNumber('shares');
@@ -173,7 +200,15 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
   const currentValue = readNumber('current_value');
   const proceeds = readNumber('proceeds');
 
-  if (errors.length > 0 || !platform || !currency || !status || date === null || amountInvested === null) {
+  if (
+    errors.length > 0 ||
+    !platform ||
+    !currency ||
+    !status ||
+    date === null ||
+    downloadDate === null ||
+    amountInvested === null
+  ) {
     return { errors, warnings, facts: null };
   }
 
@@ -202,6 +237,8 @@ function parseRow(read: Read, decimal: DecimalSeparator | null, today: string) {
     valuationDate,
     status,
     proceeds,
+    downloadDate,
+    edited,
     isDemo: false,
   };
   return { errors, warnings, facts };
@@ -320,7 +357,8 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
 
     // Two equal purchases on the same day are possible, so the second gets its own number. The
     // numbers follow the file, so importing it again gives the same ids.
-    const key = purchaseKey(facts);
+    // The id is built from the date that the platform states, as a download builds it.
+    const key = purchaseKey({ ...facts, date: facts.downloadDate });
     const lines = seen.get(key) ?? [];
     if (lines.length > 0) {
       warnings.push(
@@ -334,6 +372,7 @@ export function parseInvestmentsCsv(text: string, today: string): ParsedImport {
       line: row.line,
       investment,
       warnings,
+      given: EDITABLE_FIELDS.filter((field) => read(EDITABLE_COLUMNS[field]) !== ''),
       ...(platformFile && {
         merge: (stored: Investment) => platformFile.keepStored(investment, stored),
       }),

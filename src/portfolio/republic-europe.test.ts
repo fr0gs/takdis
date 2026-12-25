@@ -107,7 +107,7 @@ describe('importing again', () => {
     const [planned] = planImport([stored], exported(dated));
     expect(planned?.action).toBe('update');
     expect(planned?.changes).toEqual(['date']);
-    expect(planned?.investment).toEqual(dated);
+    expect(planned?.investment).toEqual({ ...dated, edited: ['date'] });
   });
 
   test('a download keeps the date that was filled in', () => {
