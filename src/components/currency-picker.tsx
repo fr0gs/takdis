@@ -30,7 +30,7 @@ export function CurrencyPicker({ label, value, onChange }: CurrencyPickerProps) 
       <DropdownMenu
         expanded={open}
         onDismissRequest={() => setOpen(false)}
-        color={colors.background}
+        color={colors.surface}
         cornerRadius={radius.md}
       >
         <DropdownMenu.Trigger>
