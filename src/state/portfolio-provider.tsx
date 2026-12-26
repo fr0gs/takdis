@@ -27,8 +27,8 @@ export interface Portfolio {
   isDemo: boolean;
   /** Saves new and changed investments, and removes the example ones. */
   importInvestments(investments: Investment[]): Promise<void>;
-  /** Saves one investment that was changed by hand. */
-  updateInvestment(investment: Investment): Promise<void>;
+  /** Saves investments that were changed by hand. */
+  updateInvestments(investments: Investment[]): Promise<void>;
   loadDemo(): Promise<void>;
   deleteAll(): Promise<void>;
   /** Fetches and saves the rates now, however fresh they are. Rejects when that isn't possible. */
@@ -113,7 +113,7 @@ export function PortfolioProvider({
         ratesDate,
         isDemo: investments.some((investment) => investment.isDemo),
         importInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: true })),
-        updateInvestment: (item) => change(storage.saveInvestments([item], { removeDemo: false })),
+        updateInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: false })),
         loadDemo: () => change(storage.saveInvestments(demoInvestments(), { removeDemo: true })),
         deleteAll: () => change(storage.deleteInvestments('all')),
         refreshRates,

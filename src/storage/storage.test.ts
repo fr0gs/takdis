@@ -64,6 +64,17 @@ describe.each([
     expect(saved.find((item) => item.id === real[0]!.id)?.currentValue).toBe(9.99);
   });
 
+  test('remembers the links', async () => {
+    const storage = create();
+    const linked = {
+      ...real[0]!,
+      campaignLink: 'https://example.com/campaign',
+      companyWebsite: 'https://example.com',
+    };
+    await storage.saveInvestments([linked], { removeDemo: false });
+    expect(await storage.getInvestments()).toEqual([linked]);
+  });
+
   test('remembers which fields were set by hand', async () => {
     const storage = create();
     const changed = { ...real[0]!, shares: 12, edited: ['date' as const, 'shares' as const] };
@@ -140,6 +151,8 @@ describe('sqlite storage only', () => {
       date: '2025-03-12',
       downloadDate: '2025-03-12',
       edited: [],
+      campaignLink: '',
+      companyWebsite: '',
     });
     await storage.saveInvestments([{ ...investment!, edited: ['date'] }], { removeDemo: false });
     expect((await storage.getInvestments())[0]?.edited).toEqual(['date']);

@@ -32,6 +32,8 @@ const FIELD_NAMES: Record<keyof Investment, string> = {
   valuationDate: 'valuation date',
   status: 'status',
   proceeds: 'proceeds',
+  campaignLink: 'campaign link',
+  companyWebsite: 'company website',
   downloadDate: 'the date in the download',
   edited: 'what counts as set by hand',
   isDemo: 'demo',

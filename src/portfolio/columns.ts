@@ -18,6 +18,8 @@ export const COLUMNS = [
   'valuation_date',
   'status',
   'proceeds',
+  'campaign_link',
+  'company_website',
   'download_date',
   'hand_edited',
 ] as const;
@@ -43,6 +45,8 @@ export const EDITABLE_COLUMNS = {
   valuationDate: 'valuation_date',
   status: 'status',
   proceeds: 'proceeds',
+  campaignLink: 'campaign_link',
+  companyWebsite: 'company_website',
 } as const satisfies Record<EditableField, Column>;
 
 /** In `download_date`: the download has no date. An empty cell means the same date as `date`. */
@@ -65,6 +69,8 @@ const WRITERS: Record<Column, (investment: Investment) => string> = {
   valuation_date: (i) => i.valuationDate ?? '',
   status: (i) => i.status,
   proceeds: (i) => number(i.proceeds),
+  campaign_link: (i) => i.campaignLink,
+  company_website: (i) => i.companyWebsite,
   download_date: (i) => i.downloadDate || NO_DOWNLOAD_DATE,
   hand_edited: (i) => i.edited.map((field) => EDITABLE_COLUMNS[field]).join(' '),
 };

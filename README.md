@@ -26,6 +26,7 @@ The first line names the columns. Settings has a blank template with all of them
 | `current_value`, `valuation_date` | | Without a value, the amount paid counts |
 | `status` | | `active` (when empty), `partially_exited`, `exited`, `written_off` |
 | `proceeds` | | Money already received |
+| `campaign_link`, `company_website` | | Web addresses, such as `https://example.com` |
 | `download_date`, `hand_edited` | | Written by the export. Leave them as they are |
 
 Importing the same file again adds nothing twice. A row is the same investment when its platform,
@@ -35,8 +36,8 @@ Europe, an empty date matches any date, so a date can be filled in later.
 ## Changing an investment by hand
 
 Open a company and tap **Edit** on a round. Date, shares, share price, instrument, current value,
-valuation date, status, money received, industry and country can be changed, with the same checks as
-an import. Platform, company, currency and amount invested can't: they identify the purchase.
+valuation date, status, money received, industry, country and the campaign link can be changed, with
+the same checks as an import. Platform, company, currency and amount invested can't: they identify the purchase.
 
 Industries work like tags: tap one that is already in use, or add a new one. One that no investment
 has any more drops out of the list. The country comes from a dropdown with a search, with each
@@ -57,6 +58,15 @@ The export has two columns for this. `download_date` is the date that the platfo
 (`unknown` when it has none), so that a date you change in a spreadsheet updates the investment
 instead of adding one. `hand_edited` lists what was set by hand. With both, deleting everything and
 importing the export brings it all back. Leave `download_date` empty on a row you add yourself.
+
+## Links
+
+A round can have the link to its campaign: tap **Edit** on the round and fill in **Campaign link**.
+A company can have the link to its website: tap **Add website** at the top of the company. It is
+saved on all its rounds. Both open in the phone's browser.
+
+Only web addresses (`http` and `https`) are accepted, also from a CSV file, and `example.com` is read
+as `https://example.com`. The platforms' downloads have no links, so importing one keeps yours.
 
 ## Crowdcube downloads
 

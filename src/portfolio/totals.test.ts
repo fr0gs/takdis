@@ -18,6 +18,8 @@ const base: Investment = {
   valuationDate: null,
   status: 'active',
   proceeds: null,
+  campaignLink: '',
+  companyWebsite: '',
   downloadDate: '2024-01-01',
   edited: [],
   isDemo: false,

@@ -219,7 +219,7 @@ test('exports the changes, and brings them back after everything is deleted', as
 
   const exported = await exportAll(page);
   expect(await readFile(exported, 'utf8')).toContain(
-    'Wefunder,Accordion Test Orchard,,,2024-03-01,,USD,1500,150,,1500,,active,,2024-03-12,date shares',
+    'Wefunder,Accordion Test Orchard,,,2024-03-01,,USD,1500,150,,1500,,active,,,,2024-03-12,date shares',
   );
 
   await page.getByRole('button', { name: 'Delete all investments' }).click();
