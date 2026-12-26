@@ -4,7 +4,8 @@ import { chooseCsv, expect, fixture, loadDemo, openTab, refreshRates, test } fro
 
 const COLUMNS =
   'platform,company,industry,country,date,instrument,currency,amount_invested,shares,' +
-  'share_price,current_value,valuation_date,status,proceeds,download_date,hand_edited';
+  'share_price,current_value,valuation_date,status,proceeds,campaign_link,company_website,' +
+  'download_date,hand_edited';
 
 test('an empty portfolio offers an import and demo data', async ({ page }) => {
   await page.goto('/');
@@ -55,13 +56,13 @@ test('the dropdown changes the currency of the total, not of the investments', a
     await expect(totals).toContainText(value);
     await expect(totals).toContainText(`Total invested${invested}`);
     await expect(totals).toContainText('(+31.5%)');
-    await expect(totals.getByTestId('split-crowdcube')).toContainText(
+    await expect(totals.getByTestId('split-crowdcube')).toHaveText(
       'Crowdcube3 companies · 42%€1,536.00€1,450.00 invested£2,145.00£1,250.00 invested',
     );
-    await expect(totals.getByTestId('split-republic_europe')).toContainText(
+    await expect(totals.getByTestId('split-republic_europe')).toHaveText(
       'Republic Europe5 companies · 34%€2,928.00€2,750.00 invested£300.00£700.00 invested',
     );
-    await expect(totals.getByTestId('split-wefunder')).toContainText(
+    await expect(totals.getByTestId('split-wefunder')).toHaveText(
       'Wefunder4 companies · 24%US$2,650.00US$2,550.00 invested',
     );
   }

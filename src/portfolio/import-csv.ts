@@ -9,6 +9,7 @@ import { normalizeText } from './companies';
 import { crowdcube } from './crowdcube';
 import { parseCsv, type CsvRow } from './csv';
 import { parseDate } from './dates';
+import { parseLink } from './links';
 import { STATUS_NAMES, words } from './names';
 import { formatCsvNumber, parseNumber, type DecimalSeparator } from './numbers';
 import type { PlatformFile } from './platform-file';
@@ -151,6 +152,13 @@ export function parseRow(read: Read, decimal: DecimalSeparator | null, today: st
     return null;
   };
 
+  const readLink = (column: 'campaign_link' | 'company_website'): string => {
+    const parsed = parseLink(read(column));
+    if (parsed.ok) return parsed.url;
+    fail(column, parsed.reason);
+    return '';
+  };
+
   const platform = PLATFORM_NAMES[words(read('platform'))];
   for (const column of REQUIRED_COLUMNS) {
     // Republic Europe's download has no dates, so a date can stay unknown there.
@@ -199,6 +207,8 @@ export function parseRow(read: Read, decimal: DecimalSeparator | null, today: st
   const sharePrice = readNumber('share_price');
   const currentValue = readNumber('current_value');
   const proceeds = readNumber('proceeds');
+  const campaignLink = readLink('campaign_link');
+  const companyWebsite = readLink('company_website');
 
   if (
     errors.length > 0 ||
@@ -237,6 +247,8 @@ export function parseRow(read: Read, decimal: DecimalSeparator | null, today: st
     valuationDate,
     status,
     proceeds,
+    campaignLink,
+    companyWebsite,
     downloadDate,
     edited,
     isDemo: false,

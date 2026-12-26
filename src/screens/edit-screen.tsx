@@ -10,6 +10,7 @@ import { CountryPicker } from '@/components/country-picker';
 import { Field } from '@/components/field';
 import { IndustryTags } from '@/components/industry-tags';
 import { Fact, Screen, Section } from '@/components/layout';
+import { LINK_INPUT } from '@/components/link-input';
 import { Notice } from '@/components/notice';
 import { useAction } from '@/components/use-action';
 import { toIsoDate } from '@/portfolio/dates';
@@ -32,7 +33,7 @@ const DATE_HINT = 'YYYY-MM-DD or DD/MM/YYYY';
 const NUMBER: TextInputProps = { inputMode: 'decimal' };
 
 function Form({ investment }: { investment: Investment }) {
-  const { investments, updateInvestment } = usePortfolio();
+  const { investments, updateInvestments } = usePortfolio();
   const { busy, result, run } = useAction();
   const [values, setValues] = useState(() => editValues(investment));
   const [tried, setTried] = useState(false);
@@ -68,7 +69,7 @@ function Form({ investment }: { investment: Investment }) {
     setTried(true);
     if (!checked.ok) return;
     void run('save', async () => {
-      await updateInvestment(checked.investment);
+      await updateInvestments([checked.investment]);
       if (router.canGoBack()) router.back();
       else router.replace('/investments');
     });
@@ -130,6 +131,7 @@ function Form({ investment }: { investment: Investment }) {
           hint={investment.edited.includes('country') ? BY_HAND : undefined}
           onChange={(country) => set('country', country)}
         />
+        {input('campaignLink', 'Campaign link', { ...LINK_INPUT, placeholder: 'https://…' })}
       </Section>
       <Section>
         {checked.ok

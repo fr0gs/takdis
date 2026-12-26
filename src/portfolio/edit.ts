@@ -1,6 +1,7 @@
 /** A change made by hand in the app, checked by the same rules as a row of a CSV file. */
 import { COLUMNS, csvCell, EDITABLE_COLUMNS, type Column } from './columns';
 import { parseRow } from './import-csv';
+import { parseLink } from './links';
 import { EDITABLE_FIELDS, type EditableField, type Investment } from './types';
 
 /** The text of each field, as typed. */
@@ -49,4 +50,25 @@ export function editInvestment(current: Investment, values: EditValues, today: s
     ),
   };
   return { ok: true, investment, warnings };
+}
+
+export type WebsiteResult = { ok: true; investments: Investment[] } | { ok: false; error: string };
+
+/**
+ * The website belongs to the company, so it is set on every one of its rounds. Returns only the
+ * rounds that change.
+ */
+export function editWebsite(rounds: readonly Investment[], text: string): WebsiteResult {
+  const parsed = parseLink(text);
+  if (!parsed.ok) return { ok: false, error: parsed.reason };
+  const investments = rounds
+    .filter((round) => round.companyWebsite !== parsed.url)
+    .map((round) => ({
+      ...round,
+      companyWebsite: parsed.url,
+      edited: EDITABLE_FIELDS.filter(
+        (field) => field === 'companyWebsite' || round.edited.includes(field),
+      ),
+    }));
+  return { ok: true, investments };
 }

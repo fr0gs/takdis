@@ -88,6 +88,8 @@ export const republicEurope: PlatformFile = {
     company: stored.company,
     industry: stored.industry,
     country: stored.country,
+    campaignLink: stored.campaignLink,
+    companyWebsite: stored.companyWebsite,
     date: stored.date,
     instrument: stored.instrument || incoming.instrument,
     shares: incoming.shares ?? stored.shares,

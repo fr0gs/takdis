@@ -49,6 +49,8 @@ export const EDITABLE_FIELDS = [
   'valuationDate',
   'status',
   'proceeds',
+  'campaignLink',
+  'companyWebsite',
 ] as const;
 export type EditableField = (typeof EDITABLE_FIELDS)[number];
 
@@ -71,6 +73,10 @@ export interface Investment {
   valuationDate: string | null;
   status: Status;
   proceeds: number | null;
+  /** The page of the campaign that this round was bought in, '' without one. */
+  campaignLink: string;
+  /** The website of the company, '' without one. The app gives all its rounds the same. */
+  companyWebsite: string;
   /**
    * The date as the platform's download states it, '' when it has none. It stays when `date` is
    * changed by hand, so that the next download still finds the investment.

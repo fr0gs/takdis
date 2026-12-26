@@ -2,10 +2,13 @@ import { router, Stack } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { CompanyWebsite } from '@/components/company-website';
+import { ExternalLink } from '@/components/external-link';
 import { GainText } from '@/components/gain-text';
 import { Icon } from '@/components/icon';
 import { Divider, Fact, Screen, Section } from '@/components/layout';
 import { formatDate, formatMoney, formatNumber, plural } from '@/portfolio/format';
+import { linkHost } from '@/portfolio/links';
 import { eurRates, totalMoney } from '@/portfolio/totals';
 import { PLATFORM_LABELS, STATUS_LABELS, type Investment } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
@@ -60,6 +63,11 @@ function Round({ round }: { round: Investment }) {
           <GainText money={money} />
         </Fact>
       ) : null}
+      {round.campaignLink ? (
+        <ExternalLink url={round.campaignLink}>
+          {`Campaign page on ${linkHost(round.campaignLink)}`}
+        </ExternalLink>
+      ) : null}
     </View>
   );
 }
@@ -83,6 +91,8 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
       <Stack.Screen options={{ title: company.name }} />
       <Section>
         {about ? <AppText tone="mutedText">{about}</AppText> : null}
+        {/* Keyed, so that the form of one company is never left open on another. */}
+        <CompanyWebsite key={company.key} company={company} />
         {totalMoney(company.rounds, eurRates(investments, rates)).map((money) => (
           <View key={money.currency}>
             <AppText variant="hero" numberOfLines={1} adjustsFontSizeToFit>

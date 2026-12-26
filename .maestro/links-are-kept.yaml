@@ -1,0 +1,34 @@
+appId: com.fr0gs.portfolio.dev
+name: The links to a website and a campaign are still there after the app is closed
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- tapOn: Add website
+- inputText: casa.example
+- hideKeyboard
+- tapOn: Save website
+- assertVisible: casa.example
+- tapOn: Edit the round of.*
+- scrollUntilVisible:
+    element: Campaign link
+- tapOn: https://…
+- inputText: campaign.example/casa
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save
+- tapOn: Save
+- scrollUntilVisible:
+    element: Campaign page on campaign.example
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- assertVisible: casa.example
+- takeScreenshot: links
+- scrollUntilVisible:
+    element: Campaign page on campaign.example

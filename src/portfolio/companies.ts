@@ -5,6 +5,7 @@ export interface Company {
   name: string;
   industry: string;
   country: string;
+  website: string;
   /** Newest first. */
   rounds: Investment[];
 }
@@ -36,6 +37,7 @@ export function groupByCompany(investments: readonly Investment[]): Company[] {
         name: rounds[0]!.company,
         industry: rounds.find((round) => round.industry)?.industry ?? '',
         country: rounds.find((round) => round.country)?.country ?? '',
+        website: rounds.find((round) => round.companyWebsite)?.companyWebsite ?? '',
         rounds,
       };
     })

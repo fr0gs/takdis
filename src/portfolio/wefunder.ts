@@ -110,6 +110,8 @@ export const wefunder: PlatformFile = {
     company: stored.company,
     industry: stored.industry,
     country: stored.country,
+    campaignLink: stored.campaignLink,
+    companyWebsite: stored.companyWebsite,
     instrument: stored.instrument,
     shares: stored.shares,
     sharePrice: stored.sharePrice,

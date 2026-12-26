@@ -1,7 +1,7 @@
 import { COLUMNS, exportCsv } from './columns';
 import { parseCsv, stringifyCsv } from './csv';
 import { demoInvestments } from './demo-data';
-import { editInvestment, editValues, type EditValues } from './edit';
+import { editInvestment, editValues, editWebsite, type EditValues } from './edit';
 import { parseInvestmentsCsv } from './import-csv';
 import { planImport } from './plan-import';
 import type { Investment } from './types';
@@ -355,5 +355,99 @@ describe('the app’s own CSV file', () => {
     for (const investment of demoInvestments()) {
       expect(edit(investment, {})).toEqual(investment);
     }
+  });
+});
+
+describe('links', () => {
+  const [first, second] = save(
+    [],
+    crowdcube(crowdcubeRow(), crowdcubeRow({ date: '20/06/2025', invested: '€200.00' })),
+  ) as [Investment, Investment];
+  const withLinks = () => {
+    const website = editWebsite([first, second], 'platypus.example');
+    if (!website.ok) throw new Error(website.error);
+    const [one, two] = website.investments as [Investment, Investment];
+    return [edit(one, { campaignLink: 'https://crowdcube.example/platypus' }), two];
+  };
+
+  test('the campaign link belongs to one round, and is checked like any field', () => {
+    const next = edit(first, { campaignLink: 'crowdcube.example/platypus' });
+    expect(next).toMatchObject({
+      campaignLink: 'https://crowdcube.example/platypus',
+      edited: ['campaignLink'],
+    });
+    const result = editInvestment(first, { ...editValues(first), campaignLink: 'soon' }, TODAY);
+    expect(result).toEqual({
+      ok: false,
+      errors: { campaignLink: expect.stringContaining('not a web address') },
+    });
+  });
+
+  test('the website is set on every round of the company', () => {
+    const result = editWebsite([first, second], ' platypus.example ');
+    expect(result).toEqual({
+      ok: true,
+      investments: [first, second].map((round) => ({
+        ...round,
+        companyWebsite: 'https://platypus.example',
+        edited: ['companyWebsite'],
+      })),
+    });
+  });
+
+  test('saves only the rounds whose website changes, and an empty text removes it', () => {
+    const [one, two] = withLinks() as [Investment, Investment];
+    expect(editWebsite([one, two], 'https://platypus.example')).toEqual({ ok: true, investments: [] });
+    const removed = editWebsite([one, { ...two, companyWebsite: '' }], '');
+    expect(removed).toMatchObject({ ok: true, investments: [{ id: one.id, companyWebsite: '' }] });
+    expect(editWebsite([one], 'no address')).toEqual({
+      ok: false,
+      error: expect.stringContaining('not a web address'),
+    });
+  });
+
+  test.each([
+    ['Crowdcube', crowdcube(crowdcubeRow())],
+    ['Republic Europe', republicEurope(republicRow())],
+    ['Wefunder', wefunder(wefunderRow())],
+  ])('a %s download keeps the links, also ones that came from a file', (_name, rows) => {
+    // Not marked as set by hand, as after importing a file of your own that has them.
+    const [stored] = save([], rows).map((investment) => ({
+      ...investment,
+      campaignLink: 'https://campaign.example',
+      companyWebsite: 'https://company.example',
+    })) as [Investment];
+    expect(actions([stored], rows)).toEqual(['unchanged']);
+    expect(save([stored], rows)).toEqual([stored]);
+  });
+
+  test('an export brings the links back', () => {
+    const stored = withLinks();
+    const again = parse(exportCsv(stored));
+    expect(again.map((row) => row.investment)).toEqual(stored);
+  });
+
+  test('a file without link columns, as from before, takes no link away', () => {
+    const stored = withLinks();
+    const old = parse(
+      'platform,company,date,currency,amount_invested\n' +
+        'Crowdcube,PLATYPUS TEST FOUNDRY,2025-01-15,EUR,150',
+    );
+    expect(save(stored, old)[0]).toMatchObject({
+      campaignLink: 'https://crowdcube.example/platypus',
+      companyWebsite: 'https://platypus.example',
+    });
+  });
+
+  test('a row of a file with something else than a web address is not imported', () => {
+    const result = parseInvestmentsCsv(
+      'platform,company,date,currency,amount_invested,campaign_link,company_website\n' +
+        'Wefunder,Acme,2024-01-02,USD,100,javascript:alert(1),example.com',
+      TODAY,
+    );
+    expect(result.valid).toEqual([]);
+    expect(result.failed[0]?.errors).toEqual([
+      { column: 'campaign_link', message: expect.stringContaining('not a web address') },
+    ]);
   });
 });

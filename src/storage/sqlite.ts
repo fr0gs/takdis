@@ -44,6 +44,8 @@ const MIGRATIONS = [
   `ALTER TABLE investments ADD COLUMN edited TEXT NOT NULL DEFAULT '';
    ALTER TABLE investments ADD COLUMN downloadDate TEXT NOT NULL DEFAULT '';
    UPDATE investments SET downloadDate = date;`,
+  `ALTER TABLE investments ADD COLUMN campaignLink TEXT NOT NULL DEFAULT '';
+   ALTER TABLE investments ADD COLUMN companyWebsite TEXT NOT NULL DEFAULT '';`,
 ];
 
 const FIELDS = [
@@ -62,6 +64,8 @@ const FIELDS = [
   'valuationDate',
   'status',
   'proceeds',
+  'campaignLink',
+  'companyWebsite',
   'downloadDate',
   'edited',
   'isDemo',
