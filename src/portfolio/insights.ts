@@ -59,6 +59,21 @@ export interface AgeGroup {
   investments: number;
 }
 
+/** How many industries get a colour of their own. More could not be told apart. */
+export const INDUSTRY_COLORS = 8;
+
+export interface IndustrySlice extends Allocation {
+  /** Which colour it has, from 0. Null for "Not set", and for what is left after the last colour. */
+  color: number | null;
+}
+
+export interface IndustrySplit {
+  currency: Currency;
+  value: number;
+  /** Largest first, and not set last. Empty when nothing is held any more. */
+  slices: IndustrySlice[];
+}
+
 export interface CurrencyInsights {
   /** Every amount here is in this currency. */
   currency: Currency;
@@ -81,6 +96,19 @@ export interface Insights {
 }
 
 type Sum = (rounds: readonly Investment[]) => { invested: number; value: number; proceeds: number };
+
+const sumIn =
+  (rates: Rates | null, currency: Currency): Sum =>
+  (items) =>
+    totalMoney(items, rates, currency)[0] ?? { invested: 0, value: 0, proceeds: 0 };
+
+/** Only the rounds that were paid in this currency. */
+function paidIn(companies: readonly Company[], currency: Currency): Company[] {
+  return companies.flatMap((company) => {
+    const rounds = company.rounds.filter((round) => round.currency === currency);
+    return rounds.length > 0 ? [{ ...company, rounds }] : [];
+  });
+}
 
 const cents = (amount: number) => Math.round(amount * 100) / 100;
 
@@ -221,15 +249,9 @@ export function buildInsights(
 
   const views = shown.map((code): CurrencyInsights => {
     // Without rates, a graph only has what was paid in its own currency.
-    const within = usable
-      ? companies
-      : companies.flatMap((company) => {
-          const rounds = company.rounds.filter((round) => round.currency === code);
-          return rounds.length > 0 ? [{ ...company, rounds }] : [];
-        });
+    const within = usable ? companies : paidIn(companies, code);
     const rounds = within.flatMap((company) => company.rounds);
-    const sum: Sum = (items) =>
-      totalMoney(items, usable, code)[0] ?? { invested: 0, value: 0, proceeds: 0 };
+    const sum = sumIn(usable, code);
     return {
       currency: code,
       multiples: multiples(within, sum),
@@ -245,6 +267,57 @@ export function buildInsights(
     missingRates: missing,
     valuedAtCost: investments.filter(isValuedAtCost).length,
   };
+}
+
+/**
+ * The current value by industry of the companies that are shown: one split in EUR, or one per
+ * currency without `rates`. An industry keeps the colour it has in the whole portfolio, so that
+ * filtering doesn't repaint it. Colours that are not in use go to the industries without one.
+ */
+export function splitByIndustry(
+  shown: readonly Company[],
+  portfolio: readonly Company[],
+  rates: Rates | null,
+): IndustrySplit[] {
+  const split = (companies: readonly Company[]) => {
+    const rounds = companies.flatMap((company) => company.rounds);
+    const currencies = rates
+      ? (['EUR'] as const)
+      : CURRENCIES.filter((code) => rounds.some((round) => round.currency === code));
+    return currencies.map((currency) => ({
+      currency,
+      groups: allocation(
+        rates ? companies : paidIn(companies, currency),
+        (company) => company.industry,
+        sumIn(rates, currency),
+      ),
+    }));
+  };
+  const keysOf = (splits: ReturnType<typeof split>) => [
+    ...new Set(splits.flatMap(({ groups }) => groups.map(({ key }) => key)).filter(Boolean)),
+  ];
+
+  const splits = split(shown);
+  const keys = keysOf(splits);
+  const colors = new Map(
+    keysOf(split(portfolio))
+      .slice(0, INDUSTRY_COLORS)
+      .map((key, index) => [key, index] as const)
+      .filter(([key]) => keys.includes(key)),
+  );
+  const used = new Set(colors.values());
+  const free = Array.from({ length: INDUSTRY_COLORS }, (_, index) => index).filter(
+    (index) => !used.has(index),
+  );
+  for (const key of keys) {
+    if (!colors.has(key) && free.length > 0) colors.set(key, free.shift()!);
+  }
+
+  return splits.map(({ currency, groups }) => ({
+    currency,
+    value: cents(groups.reduce((total, { value }) => total + value, 0)),
+    slices: groups.map((group) => ({ ...group, color: colors.get(group.key) ?? null })),
+  }));
 }
 
 /** A long list is folded to its two ends, unless that would only hide one or two. */

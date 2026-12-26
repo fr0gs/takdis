@@ -1,5 +1,12 @@
+import { groupByCompany } from './companies';
 import { demoInvestments } from './demo-data';
-import { bestAndWorst, buildInsights, fullMonths, valuationAge } from './insights';
+import {
+  bestAndWorst,
+  buildInsights,
+  fullMonths,
+  splitByIndustry,
+  valuationAge,
+} from './insights';
 import type { Investment } from './types';
 
 const base: Investment = {
@@ -252,4 +259,70 @@ test('the parts add up to the whole in the demo portfolio', () => {
     expect(parts.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(1, 6);
   }
   expect(view.multiples).toHaveLength(11);
+});
+
+describe('splitByIndustry', () => {
+  const portfolio = groupByCompany(
+    make(
+      ...Array.from({ length: 10 }, (_, index) => ({
+        company: `Company ${index}`,
+        industry: `Industry ${index}`,
+        currentValue: 1000 - index * 100,
+      })),
+      { company: 'Unknown', currentValue: 5000 },
+    ),
+  );
+  const colors = (companies: typeof portfolio) =>
+    splitByIndustry(companies, portfolio, RATES)[0]!.slices.map(({ label, color }) => [label, color]);
+
+  test('the largest industries get the colours, and not set is last without one', () => {
+    expect(colors(portfolio)).toEqual([
+      ...Array.from({ length: 8 }, (_, index) => [`Industry ${index}`, index]),
+      ['Industry 8', null],
+      ['Industry 9', null],
+      ['Not set', null],
+    ]);
+  });
+
+  test('filtering keeps the colour of an industry and gives the free ones to the others', () => {
+    const shown = portfolio.filter(({ name }) => ['Company 0', 'Company 3', 'Company 9'].includes(name));
+    expect(colors(shown)).toEqual([
+      ['Industry 0', 0],
+      ['Industry 3', 3],
+      ['Industry 9', 1],
+    ]);
+  });
+
+  test('converts to EUR with rates, and has one split per currency without', () => {
+    const companies = groupByCompany(
+      make(
+        { company: 'A', industry: 'Energy', currentValue: 100 },
+        { company: 'B', industry: 'Health', currency: 'GBP', currentValue: 200 },
+        { company: 'C', industry: 'energy', currency: 'GBP', currentValue: 50 },
+        { company: 'D', industry: 'Food', status: 'exited', proceeds: 900 },
+      ),
+    );
+    expect(splitByIndustry(companies, companies, RATES)).toMatchObject([
+      { currency: 'EUR', value: 400, slices: [{ value: 240, share: 0.6 }, { value: 160, companies: 2 }] },
+    ]);
+    // Energy has the same colour in both.
+    expect(splitByIndustry(companies, companies, null)).toMatchObject([
+      { currency: 'EUR', value: 100, slices: [{ key: 'energy', color: 0, share: 1 }] },
+      {
+        currency: 'GBP',
+        value: 250,
+        slices: [
+          { key: 'health', color: 1, share: 0.8 },
+          { key: 'energy', color: 0, share: 0.2 },
+        ],
+      },
+    ]);
+  });
+
+  test('is empty when nothing is held', () => {
+    const companies = groupByCompany(make({ industry: 'Food', status: 'written_off' }));
+    expect(splitByIndustry(companies, companies, RATES)).toEqual([
+      { currency: 'EUR', value: 0, slices: [] },
+    ]);
+  });
 });

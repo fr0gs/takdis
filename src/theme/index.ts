@@ -40,6 +40,10 @@ interface Palette {
   negative: string;
   /** The bars of the graphs. Not a platform's colour, because they are not about a platform. */
   data: string;
+  /** The slices of a pie chart, in an order that keeps neighbours apart for colour-blind people. */
+  slices: readonly string[];
+  /** The slice for everything that has no colour of its own. */
+  otherSlice: string;
   /** Each platform keeps its colour everywhere. Always shown next to its name. */
   platforms: Record<Platform, string>;
 }
@@ -56,6 +60,8 @@ const light: Palette = {
   positive: '#0a6b3d',
   negative: '#b3261e',
   data: '#6a4ce2',
+  slices: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+  otherSlice: '#b4b4b4',
   platforms: { crowdcube: '#257de0', republic_europe: '#f47230', wefunder: '#00b894' },
 };
 
@@ -71,6 +77,8 @@ const dark: Palette = {
   positive: '#6fd19c',
   negative: '#ffb4ab',
   data: '#9887ef',
+  slices: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+  otherSlice: '#5c5c5c',
   platforms: { crowdcube: '#338ced', republic_europe: '#e76624', wefunder: '#00a888' },
 };
 

@@ -28,6 +28,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await openTab(page, 'Overview');
     await openTab(page, 'Investments');
     await shot('investments');
+    await page.getByTestId('view-industry').click();
+    await expect(page.getByTestId('donut')).toBeVisible();
+    await shot('investments-by-industry');
+    await page.getByTestId('view-list').click();
     await page.getByTestId('company-row').filter({ hasText: 'Bramblebot' }).click();
     await expect(page.getByTestId('round')).toHaveCount(3);
     await shot('company');

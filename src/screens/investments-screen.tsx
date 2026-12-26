@@ -1,19 +1,27 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { GainText } from '@/components/gain-text';
 import { Icon } from '@/components/icon';
-import { Divider } from '@/components/layout';
+import { IndustrySplits } from '@/components/industry-splits';
+import { Divider, Screen } from '@/components/layout';
+import { TopMenu } from '@/components/top-menu';
 import { statusesOf, platformsOf } from '@/portfolio/companies';
 import { applyFilters, countActiveFilters, NO_FILTERS, type CompanyMatch } from '@/portfolio/filters';
 import { formatMoney, plural } from '@/portfolio/format';
+import { splitByIndustry } from '@/portfolio/insights';
 import { eurRates, totalMoney } from '@/portfolio/totals';
 import { PLATFORM_LABELS, STATUS_LABELS, type Rates } from '@/portfolio/types';
 import { useFilters } from '@/state/filters-provider';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { MAX_WIDTH, radius, spacing, TOUCH_SIZE, type, useTheme } from '@/theme';
+
+const VIEWS = [
+  { value: 'list', label: 'List' },
+  { value: 'industry', label: 'By industry' },
+] as const;
 
 function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
   const { company, rounds } = match;
@@ -94,6 +102,8 @@ function SearchAndFilters() {
 export function InvestmentsScreen() {
   const { companies, investments, rates } = usePortfolio();
   const { filters, setFilters } = useFilters();
+  // In the route, so that another screen can open the one it means.
+  const view = useLocalSearchParams<{ view?: string }>().view === 'industry' ? 'industry' : 'list';
   // Decided for the whole portfolio, so that filtering never changes the currency of the totals.
   const usableRates = eurRates(investments, rates);
   const matches = applyFilters(companies, filters);
@@ -111,49 +121,78 @@ export function InvestmentsScreen() {
     );
   }
 
+  const header = (
+    <View style={styles.header}>
+      <SearchAndFilters />
+      {matches.length > 0 ? (
+        <View testID="list-totals">
+          <AppText variant="small" tone="mutedText">
+            {plural(matches.length, 'company', 'companies')}
+          </AppText>
+          {totals.map((money) => (
+            <AppText key={money.currency} variant="small" tone="mutedText">
+              {formatMoney(money.value, money.currency)} now,{' '}
+              {formatMoney(money.invested, money.currency)} invested
+            </AppText>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+  const noMatches = (
+    <View style={styles.noMatches}>
+      <AppText tone="mutedText">No company matches your search and filters.</AppText>
+      <Button
+        title="Clear search and filters"
+        variant="secondary"
+        onPress={() => setFilters(NO_FILTERS)}
+      />
+    </View>
+  );
+
   return (
-    <FlatList
-      // A new list for other platforms, so that it doesn't open where the last one was scrolled to.
-      key={filters.platforms.join()}
-      data={matches}
-      keyExtractor={(match) => match.company.key}
-      renderItem={({ item }) => <CompanyRow match={item} rates={usableRates} />}
-      ItemSeparatorComponent={Divider}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.list}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <SearchAndFilters />
+    <View style={styles.screen}>
+      <TopMenu
+        label="View of the investments"
+        options={VIEWS}
+        value={view}
+        onChange={(next) => router.setParams({ view: next })}
+      />
+      {view === 'list' ? (
+        <FlatList
+          // A new list for other platforms, so that it doesn't open where the last one was scrolled to.
+          key={filters.platforms.join()}
+          data={matches}
+          keyExtractor={(match) => match.company.key}
+          renderItem={({ item }) => <CompanyRow match={item} rates={usableRates} />}
+          ItemSeparatorComponent={Divider}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={header}
+          ListEmptyComponent={noMatches}
+        />
+      ) : (
+        <Screen insideTabs>
+          {header}
           {matches.length > 0 ? (
-            <View testID="list-totals">
-              <AppText variant="small" tone="mutedText">
-                {plural(matches.length, 'company', 'companies')}
-              </AppText>
-              {totals.map((money) => (
-                <AppText key={money.currency} variant="small" tone="mutedText">
-                  {formatMoney(money.value, money.currency)} now,{' '}
-                  {formatMoney(money.invested, money.currency)} invested
-                </AppText>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      }
-      ListEmptyComponent={
-        <View style={styles.noMatches}>
-          <AppText tone="mutedText">No company matches your search and filters.</AppText>
-          <Button
-            title="Clear search and filters"
-            variant="secondary"
-            onPress={() => setFilters(NO_FILTERS)}
-          />
-        </View>
-      }
-    />
+            <IndustrySplits
+              splits={splitByIndustry(
+                matches.map(({ company, rounds }) => ({ ...company, rounds })),
+                companies,
+                usableRates,
+              )}
+            />
+          ) : (
+            noMatches
+          )}
+        </Screen>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   list: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: spacing.lg },
   header: { gap: spacing.md, paddingBottom: spacing.sm },
   controls: { flexDirection: 'row', gap: spacing.sm },
