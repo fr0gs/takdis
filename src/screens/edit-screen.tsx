@@ -6,13 +6,16 @@ import { KeyboardAvoidingView, StyleSheet, View, type TextInputProps } from 'rea
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { CountryPicker } from '@/components/country-picker';
 import { Field } from '@/components/field';
+import { IndustryTags } from '@/components/industry-tags';
 import { Fact, Screen, Section } from '@/components/layout';
 import { Notice } from '@/components/notice';
 import { useAction } from '@/components/use-action';
 import { toIsoDate } from '@/portfolio/dates';
 import { editInvestment, editValues } from '@/portfolio/edit';
 import { formatMoney } from '@/portfolio/format';
+import { industryChoices, industryNamed } from '@/portfolio/industries';
 import {
   PLATFORM_LABELS,
   STATUS_LABELS,
@@ -29,17 +32,26 @@ const DATE_HINT = 'YYYY-MM-DD or DD/MM/YYYY';
 const NUMBER: TextInputProps = { inputMode: 'decimal' };
 
 function Form({ investment }: { investment: Investment }) {
-  const { updateInvestment } = usePortfolio();
+  const { investments, updateInvestment } = usePortfolio();
   const { busy, result, run } = useAction();
   const [values, setValues] = useState(() => editValues(investment));
   const [tried, setTried] = useState(false);
-  const checked = editInvestment(investment, values, toIsoDate(new Date()));
+  const [newIndustry, setNewIndustry] = useState('');
+  const industries = industryChoices(investments.map((item) => item.industry));
+  // A new industry that was typed counts, also without pressing Add.
+  const typed = newIndustry.trim()
+    ? { ...values, industry: industryNamed(newIndustry, industries) }
+    : values;
+  const checked = editInvestment(investment, typed, toIsoDate(new Date()));
   // Errors wait for the first press on Save, so that they don't appear halfway through typing.
   const errors = tried && !checked.ok ? checked.errors : {};
   const { currency } = investment;
 
   const set = (field: EditableField, value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
+
+  const titled = (field: EditableField, label: string) =>
+    investment.edited.includes(field) ? `${label} · ${BY_HAND}` : label;
 
   const input = (field: EditableField, label: string, props: TextInputProps = {}, hint?: string) => (
     <Field
@@ -85,7 +97,7 @@ function Form({ investment }: { investment: Investment }) {
         {input('valuationDate', 'Valuation date', { placeholder: DATE_HINT })}
         <View style={styles.status}>
           <AppText variant="small" tone="mutedText">
-            {investment.edited.includes('status') ? `Status · ${BY_HAND}` : 'Status'}
+            {titled('status', 'Status')}
           </AppText>
           <View style={styles.chips} role="radiogroup" aria-label="Status">
             {STATUSES.map((status) => (
@@ -102,8 +114,22 @@ function Form({ investment }: { investment: Investment }) {
         {input('proceeds', `Money received (${currency})`, NUMBER)}
       </Section>
       <Section title="Details">
-        {input('industry', 'Industry')}
-        {input('country', 'Country')}
+        <IndustryTags
+          label={titled('industry', 'Industry')}
+          value={values.industry}
+          draft={newIndustry}
+          known={industries}
+          onChange={(industry, draft) => {
+            set('industry', industry);
+            setNewIndustry(draft);
+          }}
+        />
+        <CountryPicker
+          label="Country"
+          value={values.country}
+          hint={investment.edited.includes('country') ? BY_HAND : undefined}
+          onChange={(country) => set('country', country)}
+        />
       </Section>
       <Section>
         {checked.ok

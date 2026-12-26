@@ -38,6 +38,10 @@ Open a company and tap **Edit** on a round. Date, shares, share price, instrumen
 valuation date, status, money received, industry and country can be changed, with the same checks as
 an import. Platform, company, currency and amount invested can't: they identify the purchase.
 
+Industries work like tags: tap one that is already in use, or add a new one. One that no investment
+has any more drops out of the list. The country comes from a dropdown with a search, with each
+country's flag. A country written differently in a file, such as `UK`, stays until you choose one.
+
 What you change is marked **Set by hand**, and from then on:
 
 - **A platform's download never changes it**, also when a newer download says something else. The
