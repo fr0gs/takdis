@@ -14,6 +14,17 @@ async function editRound(page: Page, company: string, date: string) {
 
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 const save = (page: Page) => page.getByRole('button', { name: 'Save' }).click();
+const country = (page: Page) => page.getByRole('combobox', { name: 'Country' });
+const industry = (page: Page, name: string) =>
+  page.getByRole('radiogroup', { name: 'Industry' }).getByRole('radio', { name, exact: true });
+
+/** Opens the dropdown of countries, types part of a name and takes one. */
+async function chooseCountry(page: Page, typed: string, name: string) {
+  await country(page).click();
+  await page.getByLabel('Search countries').fill(typed);
+  await page.getByRole('radio', { name, exact: true }).click();
+  await expect(page.getByLabel('Search countries')).toHaveCount(0);
+}
 
 /** Leaves the company screen, so that the tab bar is there again. */
 const back = (page: Page) => page.goBack();
@@ -62,8 +73,8 @@ test('changes what the downloads leave blank', async ({ page }) => {
   await field(page, 'Current value (USD)').fill('900');
   await field(page, 'Valuation date').fill('2025-06-30');
   await field(page, 'Instrument').fill('SAFE');
-  await field(page, 'Industry').fill('Biotech');
-  await field(page, 'Country').fill('Spain');
+  await field(page, 'New industry').fill('Biotech');
+  await chooseCountry(page, 'spa', 'Spain');
   await page.getByRole('radio', { name: 'Partially exited' }).click();
   await field(page, 'Money received (USD)').fill('100');
   await save(page);
@@ -74,6 +85,70 @@ test('changes what the downloads leave blank', async ({ page }) => {
   await expect(round).toContainText('US$900.00 on 30 Jun 2025');
   await expect(round).toContainText('ReceivedUS$100.00');
   await expect(page.getByText('Biotech · Spain', { exact: true })).toBeVisible();
+});
+
+test('offers a new industry again for the next company', async ({ page }) => {
+  await loadDemo(page);
+  await editRound(page, 'Casa Tejado Solar', '17 Mar 2023');
+  await expect(industry(page, 'Energy')).toBeChecked();
+  await field(page, 'New industry').fill('  Real   Estate ');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(industry(page, 'Real Estate')).toBeChecked();
+  await expect(field(page, 'New industry')).toHaveValue('');
+  // It stays to choose, also after looking at another one.
+  await industry(page, 'Fintech').click();
+  await industry(page, 'Real Estate').click();
+  await save(page);
+  await expect(page.getByText('Real Estate · Spain', { exact: true })).toBeVisible();
+  await back(page);
+
+  await editRound(page, 'Lumi Kettle', '2 Feb 2022');
+  await industry(page, 'Real Estate').click();
+  await save(page);
+  await expect(page.getByText('Real Estate · Germany', { exact: true })).toBeVisible();
+  await back(page);
+
+  // Typing it again, in other letters, takes the one that is there.
+  await editRound(page, 'Petal Diagnostics', '24 Jan 2023');
+  await field(page, 'New industry').fill('real estate');
+  await expect(industry(page, 'Real Estate')).toBeChecked();
+  await field(page, 'New industry').press('Enter');
+  await expect(industry(page, 'Real Estate')).toHaveCount(1);
+  await save(page);
+  await expect(page.getByText('Real Estate · United States', { exact: true })).toBeVisible();
+});
+
+test('takes an industry away again', async ({ page }) => {
+  await loadDemo(page);
+  await editRound(page, 'Casa Tejado Solar', '17 Mar 2023');
+  await industry(page, 'Not set').click();
+  await save(page);
+  await expect(page.getByText('Spain', { exact: true })).toBeVisible();
+});
+
+test('chooses the country from a list with flags', async ({ page }) => {
+  await loadDemo(page);
+  await editRound(page, 'Casa Tejado Solar', '17 Mar 2023');
+  await expect(country(page)).toContainText('🇪🇸  Spain');
+
+  await country(page).click();
+  await expect(page.getByRole('radio', { name: 'Afghanistan' })).toContainText('🇦🇫');
+  await page.getByLabel('Search countries').fill('atlantis');
+  await expect(page.getByText('No country has that name.')).toBeVisible();
+  // Closing changes nothing.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(country(page)).toContainText('Spain');
+
+  await chooseCountry(page, 'uk', 'United Kingdom');
+  await expect(country(page)).toContainText('🇬🇧  United Kingdom');
+  await save(page);
+  await expect(page.getByText('Energy · United Kingdom', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit the round of 17 Mar 2023' }).click();
+  await country(page).click();
+  await page.getByRole('radio', { name: 'Not set', exact: true }).last().click();
+  await save(page);
+  await expect(page.getByText('Energy', { exact: true })).toBeVisible();
 });
 
 test('saves nothing while something is wrong', async ({ page }) => {

@@ -37,6 +37,20 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Set by hand')).toHaveCount(3);
     await toPurchase();
     await shot('edit-4-set-by-hand');
+    const industry = page.getByLabel('New industry');
+    const toDetails = () =>
+      page
+        .getByRole('heading', { name: 'Details' })
+        .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+    await industry.fill('Real Estate');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('combobox', { name: 'Country' }).click();
+    await shot('edit-6-countries');
+    await page.getByLabel('Search countries').fill('united');
+    await shot('edit-7-country-search');
+    await page.getByRole('radio', { name: 'United Kingdom' }).click();
+    await toDetails();
+    await shot('edit-8-industry-and-country');
     await page.goBack();
     await page.goBack();
     await openTab(page, 'Settings');

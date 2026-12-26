@@ -20,21 +20,27 @@ name: A change made by hand is still there after the app is closed
 # The last field, which the keyboard would cover if the screen didn't make room for it.
 - scrollUntilVisible:
     element: Save
-- tapOn: Spain
-- eraseText
-- inputText: Portugal
-- assertVisible: Portugal
+# The list of countries is a window of its own, and its flags are Android's.
+- tapOn: Country, Spain
+- tapOn: Search countries
+- inputText: Portu
+- tapOn: Portugal
+- assertVisible: Country, Portugal
+- takeScreenshot: edit-details
+# A new industry, which counts without pressing Add.
+- tapOn: Such as Real Estate
+- inputText: Real Estate
 - hideKeyboard
 - scrollUntilVisible:
     element: Save
 - tapOn: Save
-- assertVisible: Energy · Portugal
+- assertVisible: Real Estate · Portugal
 - stopApp
 - launchApp
 - tapOn:
     id: tab-investments
 - tapOn: Casa Tejado Solar
-- assertVisible: Energy · Portugal
+- assertVisible: Real Estate · Portugal
 - scrollUntilVisible:
     element: 1,000
 - tapOn: Edit the round of.*
