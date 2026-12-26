@@ -14,6 +14,8 @@ export interface Bar {
   length: number;
   /** Grey, for a group that stands apart from the others, such as "Not set". */
   muted?: boolean;
+  /** The colour of this row in a pie chart above the list. Also shown as a dot before the label. */
+  color?: string;
 }
 
 /** One graph: a bar per row under its label, all from the same left edge. */
@@ -21,10 +23,11 @@ export function BarList({ bars, marker }: { bars: Bar[]; marker?: number }) {
   const { colors } = useTheme();
   return (
     <View style={styles.list}>
-      {bars.map(({ key, label, value, detail, length, muted }) => (
+      {bars.map(({ key, label, value, detail, length, muted, color }) => (
         // One item for a screen reader, rather than three.
         <View key={key} accessible style={styles.item} testID="bar">
           <View style={styles.heading}>
+            {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
             <AppText style={styles.label}>{label}</AppText>
             <AppText variant="strong">{value}</AppText>
           </View>
@@ -36,7 +39,10 @@ export function BarList({ bars, marker }: { bars: Bar[]; marker?: number }) {
                   testID="bar-fill"
                   style={[
                     styles.fill,
-                    { width: `${length * 100}%`, backgroundColor: muted ? colors.mutedText : colors.data },
+                    {
+                      width: `${length * 100}%`,
+                      backgroundColor: color ?? (muted ? colors.mutedText : colors.data),
+                    },
                   ]}
                 />
               ) : null}
@@ -62,6 +68,7 @@ const styles = StyleSheet.create({
   list: { gap: spacing.lg },
   item: { gap: spacing.xs },
   heading: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.lg },
+  dot: { width: 12, height: 12, borderRadius: 3, marginTop: 6, marginRight: -spacing.sm },
   // A long name wraps, and never pushes the number off the screen.
   label: { flex: 1 },
   track: { height: 14, justifyContent: 'center' },

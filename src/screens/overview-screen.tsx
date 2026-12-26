@@ -60,7 +60,7 @@ function Totals({
   function showPlatform(platform: Platform) {
     // The search and the other filters are cleared, so that the list has every company of the row.
     setFilters({ ...NO_FILTERS, platforms: [platform] });
-    router.navigate('/investments');
+    router.navigate({ pathname: '/investments', params: { view: 'list' } });
   }
 
   return (
