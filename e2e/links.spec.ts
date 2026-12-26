@@ -49,7 +49,8 @@ test('adds the website of a company, for all its rounds', async ({ page }) => {
   const started = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save all investments' }).click();
   const lines = (await readFile(await (await started).path(), 'utf8')).split('\r\n');
-  expect(lines.filter((line) => line.includes('https://bramblebot.example'))).toHaveLength(3);
+  const cells = lines.flatMap((line) => line.split(','));
+  expect(cells.filter((cell) => cell === 'https://bramblebot.example')).toHaveLength(3);
 });
 
 test('changes and removes a website, and saves only a web address', async ({ page }) => {
