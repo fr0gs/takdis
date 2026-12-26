@@ -6,7 +6,6 @@ import { PLATFORM_LABELS, type Platform } from '@/portfolio/types';
 import { radius, spacing, TOUCH_SIZE, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
-import { Icon } from './icon';
 
 /**
  * How the current value is divided, in the currencies that were paid. The rows carry the numbers;
@@ -60,9 +59,6 @@ export function PlatformSplit({
                   </View>
                 ))}
               </View>
-              <View style={styles.chevron}>
-                <Icon name="chevron_right" color={colors.mutedText} />
-              </View>
             </View>
           )}
         </Pressable>
@@ -81,5 +77,4 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   amounts: { gap: spacing.sm },
   amount: { alignItems: 'flex-end' },
-  chevron: { justifyContent: 'center' },
 });
