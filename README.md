@@ -2,11 +2,13 @@
 
 An Android app that shows startup crowdfunding investments from Crowdcube, Republic Europe (Seedrs)
 and Wefunder in one place. The investments come from a CSV file and stay on the phone: there is no
-server, no account and no tracking, and Android's cloud backup is turned off for the app.
+account and no tracking, and Android's cloud backup is turned off for the app.
 
-The app goes online for two things: its own updates, and exchange rates from
+The app goes online for its own updates, and for exchange rates from
 [Frankfurter](https://frankfurter.dev), a free service without keys. The request for rates only
 names the currencies (GBP and USD). The app keeps the answer for 24 hours. Without a connection, the last rates are used.
+
+It also goes online for [news](#news), but only after you fill in a server of your own.
 
 All data in this repository is invented.
 
@@ -67,6 +69,20 @@ saved on all its rounds. Both open in the phone's browser.
 
 Only web addresses (`http` and `https`) are accepted, also from a CSV file, and `example.com` is read
 as `https://example.com`. The platforms' downloads have no links, so importing one keeps yours.
+
+## News
+
+**News**, at the top of Investments, shows what was published about your companies in the last three
+months. It comes from a small server that you run yourself, which searches once a day. How to run it,
+and where: [server/README.md](server/README.md).
+
+Fill in its address and the shared secret under **Settings → News**. From then on, opening the news
+sends the server the name, industry, website and campaign links of every company, and nothing about
+amounts or dates. The server searches for them with Google News, Currents and
+Tavily. The demo companies are never sent.
+
+The list on the phone is the one that counts: a company that you delete is deleted from the server
+the next time you open the news. **Stop the news** deletes all of them, and the secret on the phone.
 
 ## Crowdcube downloads
 
@@ -135,6 +151,7 @@ npm run verify:native  # Maestro flows on a local Android emulator
 npm run web            # the app in a browser; forgets everything when the page closes
 npm start              # for a phone with the Portfolio Dev app
 npm run screenshots    # pictures with demo data
+npm run server         # the news server, on this computer
 ```
 
 There are two apps, which can be installed next to each other: **Portfolio** and **Portfolio Dev**,

@@ -52,6 +52,23 @@ export function formatDate(iso: string): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
+/** A moment, in the time zone of the phone. */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
+/** `Oddly, Tidewell and 3 more`. */
+export function formatList(items: readonly string[], max: number): string {
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  return shown.join(', ') + (rest > 0 ? ` and ${rest} more` : '');
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }

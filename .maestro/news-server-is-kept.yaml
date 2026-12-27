@@ -1,0 +1,38 @@
+appId: com.fr0gs.portfolio.dev
+name: The news server is still filled in after the app is closed
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: Save news server
+    centerElement: true
+- tapOn: https://…
+- inputText: news-server.example
+- hideKeyboard
+# The first one is the text above the field.
+- tapOn:
+    text: Shared secret
+    index: 1
+- inputText: an-invented-secret-for-the-tests-0123456789
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save news server
+- tapOn: Save news server
+- scrollUntilVisible:
+    element: Stop the news
+- assertVisible: news-server.example
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: Stop the news
+- assertVisible: news-server.example
+- takeScreenshot: news-settings
+- tapOn:
+    id: tab-investments
+- tapOn: News
+- assertVisible: These are invented companies, so there is no news about them.

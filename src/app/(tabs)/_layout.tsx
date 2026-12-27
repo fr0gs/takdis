@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { NewsButton } from '@/components/news-button';
 import { TAB_BAR_HEIGHT, type } from '@/theme';
 
 export default function TabsLayout() {
@@ -28,6 +29,7 @@ export default function TabsLayout() {
           title: 'Investments',
           tabBarButtonTestID: 'tab-investments',
           tabBarIcon: ({ color }) => <Icon name="list" color={color} />,
+          headerRight: () => <NewsButton />,
         }}
       />
       <Tabs.Screen
