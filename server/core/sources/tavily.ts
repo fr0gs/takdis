@@ -1,5 +1,6 @@
 import { hostOf } from '../companies.ts';
-import { contextOf, searchName } from '../relevance.ts';
+import type { SyncedCompany } from '../contract.ts';
+import { platformsOf, searchName } from '../relevance.ts';
 import { article, ask, type FoundArticle, type Search } from './source.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -15,12 +16,11 @@ export function tavily(fetcher: typeof fetch, key: string): Search {
     source: 'Tavily',
     perDay: 30,
     async find(company, days, now) {
-      const context = contextOf(company).join(', ');
       const response = await ask(fetcher, 'https://api.tavily.com/search', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: `News about the startup "${searchName(company.name)}"${context && ` (${context})`}`,
+          query: tavilyQuery(company),
           topic: 'news',
           // The other depths can cost two credits.
           search_depth: 'basic',
@@ -33,6 +33,14 @@ export function tavily(fetcher: typeof fetch, key: string): Search {
       return readTavily(await response.json());
     },
   };
+}
+
+/** It reads the question like a person does, so it gets a sentence. */
+export function tavilyQuery(company: SyncedCompany): string {
+  const { name, industry, website } = company;
+  const context = [industry, hostOf(website), ...platformsOf(company)].filter(Boolean).join(', ');
+  const about = `"${searchName(name)}"${context && ` (${context})`}`;
+  return `Business and startup investing news about the startup ${about}`;
 }
 
 export function readTavily(body: unknown): FoundArticle[] {

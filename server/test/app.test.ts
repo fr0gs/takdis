@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { NewsFeed, SyncedCompany } from '../core/contract.ts';
 import { company, fakeSearch, HOUR, memoryStore, SECRET, startApp, story, titles } from './helpers.ts';
 
 test('the first sync searches right away', async () => {
@@ -61,6 +62,50 @@ test('a name spelled differently is the same company', async () => {
   assert.deepEqual(feed.waiting, []);
   assert.deepEqual(feed.articles[0]!.companies, ['cafe orbita']);
   assert.equal(asked.length, 1);
+});
+
+test('another industry or website starts over for that company', async () => {
+  const { search, asked } = fakeSearch({
+    find: async ({ name, industry }) => [story(`${name} in the news about ${industry || 'anything'}`)],
+  });
+  const { app, post } = await startApp({ searches: [search] });
+  const send = async (more: Partial<SyncedCompany>) => {
+    const companies = [company('Bramblebot', more), company('Tidewell')];
+    return (await (await post({ companies })).json()) as NewsFeed;
+  };
+  await send({});
+  const feed = await send({ industry: 'Robotics' });
+  assert.deepEqual(titles(feed), ['Tidewell in the news about anything']);
+  assert.deepEqual(feed.waiting, ['Bramblebot']);
+
+  await app.runDaily();
+  assert.deepEqual(asked.slice(2), [{ name: 'Bramblebot', days: 90 }], 'only that one, as if it were new');
+  const links = { industry: 'Robotics', campaignLinks: ['https://wefunder.com/bramblebot'] };
+  const next = await send(links);
+  assert.deepEqual(next.waiting, [], 'another round in it changes nothing');
+  assert.ok(titles(next).includes('Bramblebot in the news about Robotics'));
+  assert.deepEqual((await send({ ...links, website: 'https://bramblebot.example' })).waiting, ['Bramblebot']);
+});
+
+test('what was found with an industry that changed meanwhile is not saved', async () => {
+  let finish = () => {};
+  const gate = new Promise<void>((resolve) => (finish = resolve));
+  const { search } = fakeSearch({
+    find: async ({ name }) => {
+      await gate;
+      return [story(`${name} opens an office`)];
+    },
+  });
+  const { post } = await startApp({ searches: [search] });
+  const first = post({ companies: [company('Bramblebot')] });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const second = post({ companies: [company('Bramblebot', { industry: 'Robotics' })] });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  finish();
+  await first;
+  const feed = (await (await second).json()) as NewsFeed;
+  assert.deepEqual(titles(feed), []);
+  assert.deepEqual(feed.waiting, ['Bramblebot']);
 });
 
 test('searches each company once a day, and keeps the older news', async () => {

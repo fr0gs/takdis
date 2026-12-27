@@ -1,6 +1,7 @@
 import { hostOf } from '../companies.ts';
-import { booleanQuery } from '../relevance.ts';
-import { LANGUAGES, type Language } from './languages.ts';
+import type { SyncedCompany } from '../contract.ts';
+import { anyOf, contextOf, searchName } from '../relevance.ts';
+import type { Language } from './languages.ts';
 import { article, ask, type FoundArticle, type Search } from './source.ts';
 
 /**
@@ -15,7 +16,7 @@ export function currents(fetcher: typeof fetch, language: Language, key: string)
     perDay: 120,
     async find(company) {
       const query = new URLSearchParams({
-        query: booleanQuery(company, LANGUAGES[language].words),
+        query: currentsQuery(company, language),
         language,
         page_size: '20',
       });
@@ -25,6 +26,15 @@ export function currents(fetcher: typeof fetch, language: Language, key: string)
       return readCurrents(await response.json());
     },
   };
+}
+
+/**
+ * `"Sunday" AND (fintech OR neobank)`. Currents only searches the headline and the summary, so asking
+ * for a word about startups as well, like Google does, finds next to nothing.
+ */
+export function currentsQuery(company: SyncedCompany, language: Language): string {
+  const { topics, startup } = contextOf(company, language);
+  return `"${searchName(company.name)}" AND ${anyOf(topics.length > 0 ? topics : startup)}`;
 }
 
 export function readCurrents(body: unknown): FoundArticle[] {

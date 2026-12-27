@@ -55,9 +55,36 @@ in its account, so leave it off.
 A source searches in one language at a time, except Tavily. `NEWS_LANGUAGES` matters: for a Spanish
 company, the English edition of Google News misses most of it.
 
-An article only counts when its title or summary has the name of the company. The search also asks for
-its industry, website, platform, or a word such as "startup". A company that is called like an
-ordinary word still gets news that is about something else.
+## Which news counts
+
+Many startups are called like a person, a town or an ordinary word. So the name alone is not enough,
+and has to be in the title or summary:
+
+- **Google News** has to find the name, something about the industry or the website, **and** a word
+  about startups, such as "startup", "founder" or "crowdfunding".
+- **Currents** has to find the name and something about the industry or the website. It only searches
+  the headline and the summary, which rarely have all three.
+- **Tavily** gets the same in a sentence.
+
+So **fill in the industry and the website** in the app. Without an industry, any startup or person with
+that name counts. `core/topics.ts` has the common industries, with words for them in each language:
+"Finance" searches for "fintech", "neobank" and so on. Another industry is searched as it was typed,
+so it only finds news in that language.
+
+After a change of the industry or website, the server deletes the news about that company and searches
+again at the next run.
+
+Two things to know before changing the words:
+
+- Google ignores everything after about 32 words, including `OR`, without saying so.
+- Google also searches the menus of a page. "Business", "company", "finance" and "health" are on nearly
+  every news site, so they let everything in.
+
+News that was found with older words stays for up to 90 days. To start over, stop the server and delete
+`server/data/news.txt`. The next sync fills it again.
+
+A company that is called like a word in many headlines, such as "Sunday", still gets some news that is
+about something else.
 
 ## Where to host it
 

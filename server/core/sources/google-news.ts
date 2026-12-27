@@ -1,4 +1,5 @@
-import { booleanQuery } from '../relevance.ts';
+import type { SyncedCompany } from '../contract.ts';
+import { anyOf, contextOf, searchName } from '../relevance.ts';
 import { LANGUAGES, type Language } from './languages.ts';
 import { article, ask, type FoundArticle, type Search } from './source.ts';
 
@@ -7,20 +8,41 @@ import { article, ask, type FoundArticle, type Search } from './source.ts';
  * the feed itself says so. The links go through Google to the publisher.
  */
 export function googleNews(fetcher: typeof fetch, language: Language): Search {
-  const { edition, words } = LANGUAGES[language];
   return {
     id: `google:${language}`,
     source: 'Google News',
     perDay: Infinity,
     async find(company, days) {
       const query = new URLSearchParams({
-        q: `${booleanQuery(company, words)} when:${days}d`,
-        ...edition,
+        q: googleQuery(company, language, days),
+        ...LANGUAGES[language].edition,
       });
       const response = await ask(fetcher, `https://news.google.com/rss/search?${query}`);
       return readFeed(await response.text());
     },
   };
+}
+
+/** Google ignores what comes after this many words, without saying so. Each OR is a word too. */
+const MAX_WORDS = 32;
+const wordCount = (query: string) => query.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+
+/**
+ * `"Sunday" when:7d (fintech OR neobank) (startup OR founder)`: the name, what the company does, and
+ * that it is a startup. Google looks for them in the whole article, so asking for only one of the
+ * two groups lets in nearly anything with that name. The days come early, to be sure they count.
+ */
+export function googleQuery(company: SyncedCompany, language: Language, days: number): string {
+  const { topics, startup } = contextOf(company, language);
+  const query = (count: number) =>
+    [
+      `"${searchName(company.name)}" when:${days}d`,
+      ...(count > 0 ? [anyOf(topics.slice(0, count))] : []),
+      anyOf(startup),
+    ].join(' ');
+  let count = topics.length;
+  while (count > 1 && wordCount(query(count)) > MAX_WORDS) count -= 1;
+  return query(count);
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };

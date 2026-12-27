@@ -2,7 +2,7 @@ import { companyKey } from './companies.ts';
 import type { NewsArticle } from './contract.ts';
 import { mentions } from './relevance.ts';
 import type { FoundArticle, Search } from './sources/source.ts';
-import type { SavedCompany, State } from './state.ts';
+import { isDescribedAs, type SavedCompany, type State } from './state.ts';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -115,17 +115,19 @@ export function mergeArticles(articles: readonly NewsArticle[], now: number): Ne
 
 /** Adds what was found. The list may have changed during the search, and the state is the newer. */
 export function withResults(state: State, results: readonly SearchResult[], now: number): State {
-  const names = new Set(state.companies.map(({ name }) => companyKey(name)));
-  const found = results.flatMap(({ company, found }) => {
-    const key = companyKey(company.name);
-    return names.has(key) ? (found ?? []).map((item) => ({ ...item, companies: [key] })) : [];
-  });
+  const saved = new Map(state.companies.map((company) => [companyKey(company.name), company]));
+  const current = results.filter(({ company }) =>
+    isDescribedAs(company, saved.get(companyKey(company.name))),
+  );
+  const found = current.flatMap(({ company, found }) =>
+    (found ?? []).map((item) => ({ ...item, companies: [companyKey(company.name)] })),
+  );
   const asked = new Set(results.map(({ search }) => search.source));
   const failed = new Set(results.filter((r) => r.found === null).map(({ search }) => search.source));
   const answered = results.some((result) => result.found !== null);
   return {
     companies: state.companies.map((company) => {
-      const mine = results.filter((r) => companyKey(r.company.name) === companyKey(company.name));
+      const mine = current.filter((r) => companyKey(r.company.name) === companyKey(company.name));
       // Also when it failed: otherwise a source that is down would always be first in line.
       const times = mine.map(({ search }) => [search.id, now] as const);
       return { ...company, searched: { ...company.searched, ...Object.fromEntries(times) } };

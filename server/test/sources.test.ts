@@ -88,14 +88,15 @@ test('asks each source in its own way, with the keys in the headers', async () =
   for (const search of searches) await search.find(oddly, 7, START);
   const [google, currents, googleEs, , tavily] = requests;
 
-  assert.match(google!.url.searchParams.get('q')!, /^"Oddly" AND \(Food OR .*\) when:7d$/);
+  assert.match(google!.url.searchParams.get('q')!, /^"Oddly" when:7d \("oddly.example" OR foodtech OR .*\) \(startup OR .*\)$/);
   assert.equal(google!.url.searchParams.get('ceid'), 'GB:en');
-  assert.match(googleEs!.url.searchParams.get('q')!, /empresa/);
+  assert.match(googleEs!.url.searchParams.get('q')!, /alimentación.*fundador/);
   assert.equal(currents!.url.searchParams.get('language'), 'en');
   assert.equal(new Headers(currents!.init.headers).get('Authorization'), 'Bearer c-key');
   assert.equal(new Headers(tavily!.init.headers).get('Authorization'), 'Bearer t-key');
+  assert.match(currents!.url.searchParams.get('query')!, /^"Oddly" AND \(.*foodtech.*\)$/);
   const body = JSON.parse(String(tavily!.init.body));
-  assert.equal(body.query, 'News about the startup "Oddly" (Food, oddly.example)');
+  assert.match(body.query, /"Oddly" \(Food, oddly.example\)$/);
   assert.equal(body.start_date, '2026-03-03');
   assert.ok(requests.every(({ url }) => !url.href.includes('-key')));
 });

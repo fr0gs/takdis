@@ -26,20 +26,31 @@ export interface State {
 
 const EMPTY: State = { companies: [], articles: [], updatedAt: null, failing: [] };
 
-/** Makes the saved list the same as the app's. News about a company that is gone goes with it. */
+/** Whether a search for the one is also a search for the other. */
+export const isDescribedAs = (company: SyncedCompany, other: SyncedCompany | undefined) =>
+  company.industry === other?.industry && company.website === other.website;
+
+/**
+ * Makes the saved list the same as the app's. News about a company that is gone goes with it. So does
+ * news that was found with another industry or website, which may be about something else with that
+ * name. The next run then searches for the company as if it were new.
+ */
 export function withCompanies(state: State, companies: readonly SyncedCompany[]): State {
   const saved = new Map(state.companies.map((company) => [companyKey(company.name), company]));
   const next = new Map<string, SavedCompany>();
   for (const company of companies) {
     const key = companyKey(company.name);
-    if (!next.has(key)) next.set(key, { ...company, searched: saved.get(key)?.searched ?? {} });
+    const before = saved.get(key);
+    const searched = isDescribedAs(company, before) ? before!.searched : {};
+    if (!next.has(key)) next.set(key, { ...company, searched });
   }
   if (next.size === 0) return EMPTY;
+  const isKept = (key: string) => next.has(key) && isDescribedAs(next.get(key)!, saved.get(key));
   return {
     ...state,
     companies: [...next.values()],
     articles: state.articles.flatMap((article) => {
-      const about = article.companies.filter((key) => next.has(key));
+      const about = article.companies.filter(isKept);
       return about.length > 0 ? [{ ...article, companies: about }] : [];
     }),
   };
