@@ -3,8 +3,9 @@
 # Portfolio
 
 A personal Android app that shows startup investments from Crowdcube, Republic Europe (Seedrs) and
-Wefunder in one place. There is no backend: everything stays on the phone. The web version exists
-only for tests and keeps nothing.
+Wefunder in one place. The investments stay on the phone. Only the news needs a server, which gets the
+companies but never an amount, and is off until the owner fills in its address. The web version
+exists only for tests and keeps nothing.
 
 ## Constraints
 
@@ -33,6 +34,8 @@ only for tests and keeps nothing.
 - `src/portfolio`: the rules (parsing, totals, filters). Plain functions without React.
 - `src/storage`: one interface, with SQLite on the phone and memory on the web. Released database
   migrations never change; add a new one.
+- `server`: the news server. `core` runs on any host and imports nothing from Node; `node` runs it on
+  a computer. The app only imports the types in `core/contract.ts`. See `server/README.md`.
 - `src/app`: routes only. Screens are in `src/screens`, and colours and sizes in `src/theme`.
 - `APP_VARIANT` picks the app: `development` is Portfolio Dev, `production` is Portfolio. It is part
   of the fingerprint, so `eas.json` and the workflows must agree. `src/config/variants.test.ts`

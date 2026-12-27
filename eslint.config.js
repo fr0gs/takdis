@@ -18,7 +18,16 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['scripts/**', 'e2e/**', '*.config.*'],
+    files: ['server/core/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['node:*'], message: 'server/core has to run on any host. Use server/node.' }] },
+      ],
+    },
+  },
+  {
+    files: ['scripts/**', 'e2e/**', 'server/**', '*.config.*'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
   },
 ]);

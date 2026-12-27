@@ -1,0 +1,12 @@
+{
+  "name": "portfolio-news-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env node/main.ts",
+    "test": "node --test 'test/*.test.ts'"
+  }
+}

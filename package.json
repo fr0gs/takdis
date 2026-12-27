@@ -57,6 +57,8 @@
     "typecheck": "tsc --noEmit",
     "doctor": "EXPO_OFFLINE=1 EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS=1 expo-doctor",
     "test": "jest",
+    "test:server": "npm --prefix server test",
+    "server": "npm --prefix server start",
     "export:web": "expo export --platform web --output-dir dist",
     "e2e": "playwright test",
     "screenshots": "npm run export:web && SCREENSHOTS=1 playwright test",

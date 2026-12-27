@@ -43,6 +43,9 @@ google-service-account*.json
 *.csv
 !/e2e/fixtures/*.csv
 
+# what the news server saves
+/server/data/
+
 # test output
 /test-results/
 /playwright-report/

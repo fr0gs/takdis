@@ -26,6 +26,7 @@ const results = await Promise.all([
   check('types', 'typecheck'),
   check('expo-doctor', 'doctor'),
   check('unit tests', 'test'),
+  check('server tests', 'test:server'),
   check('web export', 'export:web'),
 ]);
 const exported = results.at(-1);
