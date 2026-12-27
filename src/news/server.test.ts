@@ -21,6 +21,24 @@ test.each([
   expect(parseNewsServer(address, SECRET)).toEqual({ ok: false, errors: { url } });
 });
 
+test.each(['http://192.168.1.20:8787', 'http://10.1.2.3:8787', 'http://172.16.0.5'])(
+  'accepts %s on the home network, but only while developing',
+  (url) => {
+    expect(parseNewsServer(url, SECRET, true)).toEqual({ ok: true, server: { url, secret: SECRET } });
+    expect(parseNewsServer(url, SECRET, false)).toEqual({
+      ok: false,
+      errors: { url: 'The address has to start with https://.' },
+    });
+  },
+);
+
+test.each(['http://172.32.0.5', 'http://8.8.8.8:8787', 'http://192.168.1.20.example'])(
+  'refuses %s while developing too',
+  (url) => {
+    expect(parseNewsServer(url, SECRET, true).ok).toBe(false);
+  },
+);
+
 test('refuses a secret that the server would refuse too', () => {
   expect(parseNewsServer('news.example', 'short')).toEqual({
     ok: false,

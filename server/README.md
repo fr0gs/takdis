@@ -28,7 +28,13 @@ two keys, it only uses Google News.
 In the app, fill in the address and the same secret under **Settings → News**. The app only accepts
 `https`, except for this computer. To try it on a phone with Portfolio Dev, connected by USB and
 opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`. On an
-emulator, use `http://10.0.2.2:8787`. Expo's round Tools button starts on top of **News**: drag it away.
+emulator, use `http://10.0.2.2:8787`.
+
+Portfolio Dev opened with `npm start` also accepts the computer's address on the home network, without
+USB: start the server with `HOST=0.0.0.0 npm run server` and use `http://<address>:8787`. The secret
+and the companies then cross the Wi-Fi unencrypted. A firewall on the computer has to allow the port.
+
+Expo's round Tools button starts on top of **News**: drag it away.
 
 ## What is saved
 
