@@ -27,7 +27,8 @@ two keys, it only uses Google News.
 
 In the app, fill in the address and the same secret under **Settings → News**. The app only accepts
 `https`, except for this computer. To try it on a phone with Portfolio Dev, connected by USB and
-opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`.
+opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`. On an
+emulator, use `http://10.0.2.2:8787`. Expo's round Tools button starts on top of **News**: drag it away.
 
 ## What is saved
 
