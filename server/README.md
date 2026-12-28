@@ -66,7 +66,8 @@ Keep the address out of this repository. Without the secret nobody gets in, but 
 use up the free requests of the day.
 
 **Merging a pull request updates the app, but not this server.** Do step 3 again after a change of
-`server` or of `server/.env`. A key that is no longer in that file stays on the server until `npx wrangler@4 secret delete <name> --name portfolio-news`.
+`server` or of `server/.env`. A key that is no longer in that file stays on the server until you run
+`npx wrangler@4 secret delete <name> --name portfolio-news`.
 
 `npx wrangler@4 tail portfolio-news` shows the log while it happens, and the dashboard keeps it for a
 few days. To take the server offline, press **Stop the news** in the app, and then run
