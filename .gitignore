@@ -46,6 +46,9 @@ google-service-account*.json
 # what the news server saves
 /server/data/
 
+# Cloudflare's command line
+.wrangler/
+
 # test output
 /test-results/
 /playwright-report/
