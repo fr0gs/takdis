@@ -1,7 +1,8 @@
 # News server
 
-Searches once a day for news about the companies in the app, and keeps the result for it. It runs on
-plain Node, without any package to install. It has no home yet: see [Where to host it](#where-to-host-it).
+Searches once a day for news about the companies in the app, and keeps the result for it. It runs for
+free [on Cloudflare](#on-cloudflare), so that the phone can always reach it, or
+[on a computer](#on-a-computer) with plain Node. Neither needs a package in this project.
 
 1. The app sends its companies to `POST /sync`: name, industry, website and campaign links.
 2. The server makes its saved list the same. New companies are added; missing ones are deleted, with
@@ -11,9 +12,9 @@ plain Node, without any package to install. It has no home yet: see [Where to ho
 
 A company that is added later has no news until the next run. The app says so.
 
-## Running it
+## Settings
 
-Needs Node 22.18 or newer. Put this in `server/.env`, which git ignores:
+Both need Node 22.19 or newer on your computer, and this in `server/.env`, which git ignores:
 
 ```sh
 NEWS_SECRET=      # the output of: openssl rand -hex 32
@@ -22,13 +23,79 @@ CURRENTS_API_KEY= # optional, free at https://currentsapi.services
 TAVILY_API_KEY=   # optional, free at https://app.tavily.com
 ```
 
-Then `npm run server`, in the main folder. `PORT`, `HOST` and `NEWS_FILE` can be set too. Without the
-two keys, it only uses Google News.
+Without the two keys, it only uses Google News.
 
-In the app, fill in the address and the same secret under **Settings → News**. The app only accepts
-`https`, except for this computer. To try it on a phone with Portfolio Dev, connected by USB and
-opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use `http://localhost:8787`. On an
-emulator, use `http://10.0.2.2:8787`.
+In the app, fill in the address and the same secret under **Settings → News**. Use one app for each
+server: Portfolio and Portfolio Dev would replace each other's list.
+
+## On Cloudflare
+
+Run these in the main folder.
+
+1. [Create an account](https://dash.cloudflare.com/sign-up/workers-and-pages) and stay on the **Free**
+   plan. Past a limit, requests then fail. Only the paid plan can send a bill.
+2. Log in, which opens the browser:
+
+   ```sh
+   npx wrangler@4 login
+   ```
+
+3. Put the server online, with everything in `server/.env` as encrypted secrets. The first time, it can
+   ask for a name for your `workers.dev` address:
+
+   ```sh
+   npx wrangler@4 deploy --config server/cloudflare/wrangler.jsonc --secrets-file server/.env
+   ```
+
+4. It prints the address, `https://portfolio-news.YOUR-NAME.workers.dev`. Check that it knows the
+   secret. The right answer is `Not a list of companies.`, and nothing changes on the server:
+
+   ```sh
+   curl -X POST -d '{}' -H "Authorization: Bearer $(sed -n 's/^NEWS_SECRET=//p' server/.env)" \
+     https://portfolio-news.YOUR-NAME.workers.dev/sync
+   ```
+
+5. Fill in the address in the app, without `/sync`. To not type the secret, connect the phone with USB
+   debugging, tap **Shared secret**, and run:
+
+   ```sh
+   adb shell input text "$(sed -n 's/^NEWS_SECRET=//p' server/.env)"
+   ```
+
+Keep the address out of this repository. Without the secret nobody gets in, but anyone who knows it can
+use up the free requests of the day.
+
+**Merging a pull request updates the app, but not this server.** Do step 3 again after a change of
+`server` or of `server/.env`. A key that is no longer in that file stays on the server until `npx wrangler@4 secret delete <name> --name portfolio-news`.
+
+`npx wrangler@4 tail portfolio-news` shows the log while it happens, and the dashboard keeps it for a
+few days. To take the server offline, press **Stop the news** in the app, and then run
+`npx wrangler@4 delete --config server/cloudflare/wrangler.jsonc`.
+
+### How it fits in the free plan
+
+| | Free plan | What the server uses |
+| --- | --- | --- |
+| Outgoing requests | 50 per run | At most 20 searches per run, because a redirect counts too |
+| Processor time | 10 ms per run of a Worker, 30 seconds in a Durable Object | Reading one long Google feed takes 1 to 8 ms, so everything happens in the Durable Object |
+| Requests | 100,000 a day | One for each time the news is opened, and 96 for the timer |
+
+The timer runs every 15 minutes, and every company still gets one search a day. So with many companies,
+the first sync doesn't have news about all of them yet. The app says which ones are waiting.
+
+There is one Durable Object, which keeps the text. Workers KV could keep it too, but it can answer with
+an old version for a minute, and then a search would bring back a company that was just deleted.
+
+Not tried yet: Google may refuse requests from the addresses of a cloud host. Other people have
+reported that. The app then says that Google News did not answer.
+
+## On a computer
+
+`npm run server`, in the main folder. `PORT`, `HOST` and `NEWS_FILE` can be set too.
+
+The app only accepts `https`, except for this computer. To try it on a phone with Portfolio Dev,
+connected by USB and opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use
+`http://localhost:8787`. On an emulator, use `http://10.0.2.2:8787`.
 
 Portfolio Dev opened with `npm start` also accepts the computer's address on the home network, without
 USB: start the server with `HOST=0.0.0.0 npm run server` and use `http://<address>:8787`. The secret
@@ -38,13 +105,14 @@ Expo's round Tools button starts on top of **News**: drag it away.
 
 ## What is saved
 
-One text file, `server/data/news.txt`, with the companies and the news. It is encrypted (AES-256-GCM)
-with a key made from the shared secret. The same secret lets the app in. The log never names a company.
+One text with the companies and the news: the file `server/data/news.txt`, or an entry in the Durable
+Object on Cloudflare. It is encrypted (AES-256-GCM) with a key made from the shared secret. The same
+secret lets the app in. The log never names a company.
 
-Whoever has both the file and the secret can read it, and the host has both. The news sources get the
+Whoever has both the text and the secret can read it, and Cloudflare has both. The news sources get the
 names, industries and websites of the companies, because that is what they search for.
 
-With a new secret the old file can't be read. The server then starts over at the next sync.
+With a new secret the old text can't be read. The server then starts over at the next sync.
 
 ## The sources
 
@@ -86,32 +154,21 @@ Two things to know before changing the words:
 - Google also searches the menus of a page. "Business", "company", "finance" and "health" are on nearly
   every news site, so they let everything in.
 
-News that was found with older words stays for up to 90 days. To start over, stop the server and delete
-`server/data/news.txt`. The next sync fills it again.
+News that was found with older words stays for up to 90 days. To start over, press **Stop the news** in
+the app, and fill in the server again.
 
 A company that is called like a word in many headlines, such as "Sunday", still gets some news that is
 about something else.
 
-## Where to host it
+## Another host
 
 `core` only uses what every host has (`fetch`, `Request`, `Response`, Web Crypto), and the linter
-keeps it that way. `node` is the only part for one host. Another one needs three things for
-`createNewsApp`: somewhere to keep one text, HTTP requests passed to `handle`, and a timer for
-`runDaily`.
+keeps it that way. `node` and `cloudflare` are the only parts for one host. Another one needs three
+things for `createNewsApp`: somewhere to keep one text, HTTP requests passed to `handle`, and a timer
+for `runDaily`. For a host that limits the requests of one run, there is `searchesPerRun`.
 
-| | Cloudflare Workers | Firebase |
-| --- | --- | --- |
-| Can it send a bill? | Not on the free plan: past a limit, requests fail | Yes. Cloud Functions need the Blaze plan, with a billing account |
-| The text | Workers KV | Cloud Storage |
-| The timer | A Cron Trigger | A scheduled function |
-| Limits | 50 outgoing requests and 10 ms of processor time per run | Far away |
-
-So Cloudflare fits this project's rule of zero cost, and Firebase doesn't. Its limits are why
-`createNewsApp` has `searchesPerRun`: with a small number and a Cron Trigger every few minutes, all
-companies still get their turn every day. Reading one long Google feed takes 1 to 8 ms, so start low.
-
-Not tried yet: Google may refuse requests from the addresses of a cloud host. Other people have
-reported that. The app then says that Google News did not answer.
+Firebase doesn't fit this project's rule of zero cost: Cloud Functions need the Blaze plan, which has a
+billing account and can send a bill.
 
 ## Tests
 

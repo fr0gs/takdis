@@ -1,0 +1,14 @@
+{
+  "name": "portfolio-news",
+  "main": "main.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Traces would record what is searched for, and so the names of the companies.
+  "observability": { "logs": { "enabled": true }, "traces": { "enabled": false } },
+  "secrets": { "required": ["NEWS_SECRET"] },
+  "durable_objects": { "bindings": [{ "name": "NEWS", "class_name": "NewsServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NewsServer"] }],
+  // Each company is still searched only once a day. More runs, because each does a few searches.
+  "triggers": { "crons": ["*/15 * * * *"] }
+}
