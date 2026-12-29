@@ -7,6 +7,8 @@ import { tavily } from './tavily.ts';
 export interface SourceOptions {
   /** Two-letter codes, separated by commas. English when empty. */
   languages?: string;
+  /** False on a host that Google refuses. */
+  google?: boolean;
   /** Without a key, that source is left out. */
   currentsKey?: string;
   tavilyKey?: string;
@@ -15,6 +17,7 @@ export interface SourceOptions {
 
 export function createSearches({
   languages,
+  google = true,
   currentsKey,
   tavilyKey,
   fetcher = fetch,
@@ -25,9 +28,13 @@ export function createSearches({
     if (!isLanguage(code)) {
       throw new Error(`"${code}" is not a language. Use: ${Object.keys(LANGUAGES).join(', ')}.`);
     }
-    searches.push(googleNews(fetcher, code));
+    if (google) searches.push(googleNews(fetcher, code));
     if (currentsKey) searches.push(currents(fetcher, code, currentsKey));
   }
   if (tavilyKey) searches.push(tavily(fetcher, tavilyKey));
+  // Otherwise the news would just stay empty, without saying why.
+  if (searches.length === 0) {
+    throw new Error('There is no news source. Set CURRENTS_API_KEY or TAVILY_API_KEY.');
+  }
   return searches;
 }

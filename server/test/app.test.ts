@@ -12,8 +12,8 @@ test('the first sync searches right away', async () => {
   assert.deepEqual(feed.articles[0]!.companies, ['Bramblebot']);
   assert.equal(feed.updatedAt, '2026-03-10T08:00:00.000Z');
   assert.deepEqual(asked, [
-    { name: 'Bramblebot', days: 90 },
-    { name: 'Tidewell', days: 90 },
+    { name: 'Bramblebot', days: 180 },
+    { name: 'Tidewell', days: 180 },
   ]);
 });
 
@@ -79,7 +79,7 @@ test('another industry or website starts over for that company', async () => {
   assert.deepEqual(feed.waiting, ['Bramblebot']);
 
   await app.runDaily();
-  assert.deepEqual(asked.slice(2), [{ name: 'Bramblebot', days: 90 }], 'only that one, as if it were new');
+  assert.deepEqual(asked.slice(2), [{ name: 'Bramblebot', days: 180 }], 'only that one, as if it were new');
   const links = { industry: 'Robotics', campaignLinks: ['https://wefunder.com/bramblebot'] };
   const next = await send(links);
   assert.deepEqual(next.waiting, [], 'another round in it changes nothing');

@@ -8,7 +8,8 @@ free [on Cloudflare](#on-cloudflare), so that the phone can always reach it, or
 2. The server makes its saved list the same. New companies are added; missing ones are deleted, with
    their news. An empty list deletes everything.
 3. It answers with the saved news. Only the very first time, it searches before it answers.
-4. A timer calls `runDaily`, which searches for every company that wasn't searched in the last day.
+4. A timer calls `runDaily` every hour. It searches for every company that wasn't searched in the last
+   day: 180 days back the first time, and 7 days after that. Currents never looks further back than 7.
 
 A company that is added later has no news until the next run. The app says so.
 
@@ -19,11 +20,11 @@ Both need Node 22.19 or newer on your computer, and this in `server/.env`, which
 ```sh
 NEWS_SECRET=      # the output of: openssl rand -hex 32
 NEWS_LANGUAGES=en # or more: en,es
-CURRENTS_API_KEY= # optional, free at https://currentsapi.services
-TAVILY_API_KEY=   # optional, free at https://app.tavily.com
+CURRENTS_API_KEY= # free at https://currentsapi.services
+TAVILY_API_KEY=   # free at https://app.tavily.com
 ```
 
-Without the two keys, it only uses Google News.
+On a computer both keys are optional, because it also uses Google News. Cloudflare needs at least one.
 
 In the app, fill in the address and the same secret under **Settings → News**. Use one app for each
 server: Portfolio and Portfolio Dev would replace each other's list.
@@ -78,17 +79,18 @@ few days. To take the server offline, press **Stop the news** in the app, and th
 | | Free plan | What the server uses |
 | --- | --- | --- |
 | Outgoing requests | 50 per run | At most 20 searches per run, because a redirect counts too |
-| Processor time | 10 ms per run of a Worker, 30 seconds in a Durable Object | Reading one long Google feed takes 1 to 8 ms, so everything happens in the Durable Object |
-| Requests | 100,000 a day | One for each time the news is opened, and 96 for the timer |
+| Processor time | 10 ms per run of a Worker, 30 seconds in a Durable Object | Everything happens in the Durable Object |
+| Requests | 100,000 a day | One for each time the news is opened, and 24 for the timer |
 
-The timer runs every 15 minutes, and every company still gets one search a day. So with many companies,
-the first sync doesn't have news about all of them yet. The app says which ones are waiting.
+The timer runs every hour, and each source still looks for a company only once a day. With two languages
+and both keys that is 3 searches per company, so a run covers 6 or 7 of them. With many companies, the
+first sync doesn't have news about all of them yet. The app says which ones are waiting.
 
 There is one Durable Object, which keeps the text. Workers KV could keep it too, but it can answer with
 an old version for a minute, and then a search would bring back a company that was just deleted.
 
-Not tried yet: Google may refuse requests from the addresses of a cloud host. Other people have
-reported that. The app then says that Google News did not answer.
+There is no Google News here. In December 2026 it refused every request from Cloudflare, with an error
+or with the page that asks whether you are a robot. The same search works from a computer at home.
 
 ## On a computer
 
@@ -119,7 +121,7 @@ With a new secret the old text can't be read. The server then starts over at the
 
 | | Free plan | What the server uses |
 | --- | --- | --- |
-| Google News (RSS) | No key. For personal, non-commercial use only | One request a day per company and language |
+| Google News (RSS) | No key. For personal, non-commercial use only | One request a day per company and language, and none on Cloudflare |
 | [Currents](https://currentsapi.services/en/product/price) | 250 requests a day | At most 120 a day, one per company and language |
 | [Tavily](https://docs.tavily.com/documentation/api-credits) | 1,000 searches a month | At most 30 a day, one per company |
 
@@ -155,8 +157,9 @@ Two things to know before changing the words:
 - Google also searches the menus of a page. "Business", "company", "finance" and "health" are on nearly
   every news site, so they let everything in.
 
-News that was found with older words stays for up to 90 days. To start over, press **Stop the news** in
-the app, and fill in the server again.
+News that was found with older words stays for up to 180 days, and a company that was searched before
+isn't searched that far back again. To start over, press **Stop the news** in the app, and fill in the
+server again.
 
 A company that is called like a word in many headlines, such as "Sunday", still gets some news that is
 about something else.

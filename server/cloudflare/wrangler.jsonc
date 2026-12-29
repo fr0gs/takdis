@@ -10,5 +10,5 @@
   "durable_objects": { "bindings": [{ "name": "NEWS", "class_name": "NewsServer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NewsServer"] }],
   // Each company is still searched only once a day. More runs, because each does a few searches.
-  "triggers": { "crons": ["*/15 * * * *"] }
+  "triggers": { "crons": ["0 * * * *"] }
 }

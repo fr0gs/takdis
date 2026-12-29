@@ -10,9 +10,9 @@ const DAY = 24 * HOUR;
 /** A little under a day, so that a daily timer that is a few minutes early still counts. */
 const SEARCH_AGAIN_AFTER = 23 * HOUR;
 /** The first search for a company looks further back. Later ones overlap, in case a day failed. */
-const FIRST_DAYS = 90;
+const FIRST_DAYS = 180;
 const LATER_DAYS = 7;
-const KEEP_FOR = 90 * DAY;
+const KEEP_FOR = 180 * DAY;
 /** Per search, so that one famous company doesn't fill the feed. */
 const MAX_FOUND = 10;
 const MAX_ARTICLES = 300;

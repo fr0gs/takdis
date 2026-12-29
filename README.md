@@ -72,14 +72,14 @@ as `https://example.com`. The platforms' downloads have no links, so importing o
 
 ## News
 
-**News**, at the top of Investments, shows what was published about your companies in the last three
+**News**, at the top of Investments, shows what was published about your companies in the last six
 months. It comes from a small server that you run yourself, which searches once a day. How to run it,
 and where: [server/README.md](server/README.md).
 
 Fill in its address and the shared secret under **Settings → News**. From then on, opening the news
 sends the server the name, industry, website and campaign links of every company, and nothing about
-amounts or dates. The server searches for them with Google News, Currents and
-Tavily. The demo companies are never sent.
+amounts or dates. The server searches for them with Currents, Tavily and, when it runs on a computer,
+Google News. The demo companies are never sent.
 
 The list on the phone is the one that counts: a company that you delete is deleted from the server
 the next time you open the news. **Stop the news** deletes all of them, and the secret on the phone.
