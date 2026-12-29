@@ -7,20 +7,25 @@ import { GainText } from '@/components/gain-text';
 import { Icon } from '@/components/icon';
 import { IndustrySplits } from '@/components/industry-splits';
 import { Divider, Screen } from '@/components/layout';
+import { PlatformPies } from '@/components/platform-pies';
 import { TopMenu } from '@/components/top-menu';
 import { statusesOf, platformsOf } from '@/portfolio/companies';
 import { applyFilters, countActiveFilters, NO_FILTERS, type CompanyMatch } from '@/portfolio/filters';
 import { formatMoney, plural } from '@/portfolio/format';
-import { splitByIndustry } from '@/portfolio/insights';
+import { splitByIndustry, splitByPlatform } from '@/portfolio/insights';
 import { eurRates, totalMoney } from '@/portfolio/totals';
-import { PLATFORM_LABELS, STATUS_LABELS, type Rates } from '@/portfolio/types';
+import { PLATFORM_LABELS, STATUS_LABELS, type Platform, type Rates } from '@/portfolio/types';
 import { useFilters } from '@/state/filters-provider';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { MAX_WIDTH, radius, spacing, TOUCH_SIZE, type, useTheme } from '@/theme';
 
 const VIEWS = [
   { value: 'list', label: 'List' },
-  { value: 'industry', label: 'By industry' },
+  // The pie charts share one button.
+  [
+    { value: 'industry', label: 'By industry' },
+    { value: 'platform', label: 'By platform' },
+  ],
 ] as const;
 
 function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
@@ -103,7 +108,8 @@ export function InvestmentsScreen() {
   const { companies, investments, rates } = usePortfolio();
   const { filters, setFilters } = useFilters();
   // In the route, so that another screen can open the one it means.
-  const view = useLocalSearchParams<{ view?: string }>().view === 'industry' ? 'industry' : 'list';
+  const param = useLocalSearchParams<{ view?: string }>().view;
+  const view = param === 'industry' || param === 'platform' ? param : 'list';
   // Decided for the whole portfolio, so that filtering never changes the currency of the totals.
   const usableRates = eurRates(investments, rates);
   const matches = applyFilters(companies, filters);
@@ -111,6 +117,15 @@ export function InvestmentsScreen() {
     matches.flatMap((match) => match.rounds),
     usableRates,
   );
+
+  // What the pie charts divide: each company that matches, with its rounds that do.
+  const shown = matches.map(({ company, rounds }) => ({ ...company, rounds }));
+
+  function showPlatform(platform: Platform) {
+    // The search and the other filters stay, so that the list has the companies that the row counted.
+    setFilters({ ...filters, platforms: [platform] });
+    router.setParams({ view: 'list' });
+  }
 
   if (companies.length === 0) {
     return (
@@ -172,18 +187,15 @@ export function InvestmentsScreen() {
           ListEmptyComponent={noMatches}
         />
       ) : (
-        <Screen insideTabs>
+        // A new one for each chart, so that it starts at the top.
+        <Screen key={view} insideTabs>
           {header}
-          {matches.length > 0 ? (
-            <IndustrySplits
-              splits={splitByIndustry(
-                matches.map(({ company, rounds }) => ({ ...company, rounds })),
-                companies,
-                usableRates,
-              )}
-            />
-          ) : (
+          {matches.length === 0 ? (
             noMatches
+          ) : view === 'industry' ? (
+            <IndustrySplits splits={splitByIndustry(shown, companies, usableRates)} />
+          ) : (
+            <PlatformPies splits={splitByPlatform(shown, usableRates)} onSelect={showPlatform} />
           )}
         </Screen>
       )}

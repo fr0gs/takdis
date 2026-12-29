@@ -5,6 +5,7 @@ import {
   buildInsights,
   fullMonths,
   splitByIndustry,
+  splitByPlatform,
   valuationAge,
 } from './insights';
 import type { Investment } from './types';
@@ -325,6 +326,59 @@ describe('splitByIndustry', () => {
     const companies = groupByCompany(make({ industry: 'Food', status: 'written_off' }));
     expect(splitByIndustry(companies, companies, RATES)).toEqual([
       { currency: 'EUR', value: 0, slices: [] },
+    ]);
+  });
+});
+
+describe('splitByPlatform', () => {
+  const companies = groupByCompany(
+    make(
+      { company: 'A', platform: 'crowdcube', currentValue: 100 },
+      // A company on two platforms counts once for each.
+      { company: 'A', platform: 'wefunder', currency: 'USD', currentValue: 100 },
+      { company: 'B', platform: 'wefunder', currency: 'USD', currentValue: 100 },
+      { company: 'B', platform: 'wefunder', currency: 'USD', currentValue: 100 },
+      // Nothing of it is held, but its platform lists it.
+      { company: 'C', platform: 'republic_europe', status: 'exited', proceeds: 900 },
+    ),
+  );
+
+  test('divides the value in EUR, largest first', () => {
+    expect(splitByPlatform(companies, RATES)).toEqual([
+      {
+        currency: 'EUR',
+        value: 370,
+        slices: [
+          { platform: 'wefunder', value: 270, share: 270 / 370, companies: 2 },
+          { platform: 'crowdcube', value: 100, share: 100 / 370, companies: 1 },
+          { platform: 'republic_europe', value: 0, share: 0, companies: 1 },
+        ],
+      },
+    ]);
+  });
+
+  test('has one split per currency without rates', () => {
+    expect(splitByPlatform(companies, null)).toMatchObject([
+      {
+        currency: 'EUR',
+        value: 100,
+        slices: [
+          { platform: 'crowdcube', value: 100, share: 1 },
+          { platform: 'republic_europe', value: 0, share: 0 },
+        ],
+      },
+      { currency: 'USD', value: 300, slices: [{ platform: 'wefunder', share: 1, companies: 2 }] },
+    ]);
+  });
+
+  test('has no shares when nothing is held', () => {
+    const exited = groupByCompany(make({ status: 'written_off' }));
+    expect(splitByPlatform(exited, RATES)).toEqual([
+      {
+        currency: 'EUR',
+        value: 0,
+        slices: [{ platform: 'crowdcube', value: 0, share: 0, companies: 1 }],
+      },
     ]);
   });
 });

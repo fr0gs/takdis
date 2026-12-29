@@ -1,4 +1,13 @@
-import { loadDemo, openTab, refreshRates, chooseCsv, expect, fixture, test } from './test';
+import {
+  chooseChart,
+  chooseCsv,
+  expect,
+  fixture,
+  loadDemo,
+  openTab,
+  refreshRates,
+  test,
+} from './test';
 
 // Pictures for pull requests: `npm run screenshots`. They only ever show invented data.
 for (const scheme of ['light', 'dark'] as const) {
@@ -28,9 +37,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await openTab(page, 'Overview');
     await openTab(page, 'Investments');
     await shot('investments');
-    await page.getByTestId('view-industry').click();
+    await page.getByTestId('view-menu').click();
+    await shot('investments-chart-menu');
+    await page.getByRole('radio', { name: 'By industry' }).click();
     await expect(page.getByTestId('donut')).toBeVisible();
     await shot('investments-by-industry');
+    await chooseChart(page, 'By platform');
+    await expect(page.getByTestId('donut')).toBeVisible();
+    await shot('investments-by-platform');
     await page.getByTestId('view-list').click();
     await page.getByTestId('company-row').filter({ hasText: 'Bramblebot' }).click();
     await expect(page.getByTestId('round')).toHaveCount(3);
