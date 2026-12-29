@@ -106,6 +106,12 @@ test('leaves out the sources without a key, and refuses an unknown language', ()
   assert.throws(() => createSearches({ languages: 'xx' }), /"xx" is not a language/);
 });
 
+test('works without Google, but not without any source', () => {
+  const searches = createSearches({ languages: 'en,es', google: false, currentsKey: 'c-key', tavilyKey: 't-key' });
+  assert.deepEqual(searches.map(({ id }) => id), ['currents:en', 'currents:es', 'tavily']);
+  assert.throws(() => createSearches({ google: false }), /no news source/);
+});
+
 test('a failing source never says what it was asked', async () => {
   const answers = [
     async () => new Response('', { status: 503 }),
@@ -129,7 +135,8 @@ test('shows the same article once', () => {
       from('oddly', story('Oddly and Tidewell share an office in Lugo')),
       from('tidewell', story('Oddly and Tidewell share an office in Lugo | Another Paper', { url: 'https://other.example/1', summary: 'More.' })),
       from('oddly', story('Oddly grows', { publishedAt: '2026-03-10T07:00:00.000Z' })),
-      from('oddly', story('Oddly was new', { publishedAt: '2025-11-01T07:00:00.000Z' })),
+      from('oddly', story('Oddly was new', { publishedAt: '2025-10-01T07:00:00.000Z' })),
+      from('oddly', story('Oddly is only an idea', { publishedAt: '2025-09-01T07:00:00.000Z' })),
       from('oddly', story('Oddly in the future', { publishedAt: '2027-01-01T07:00:00.000Z' })),
     ],
     START,
@@ -139,6 +146,7 @@ test('shows the same article once', () => {
     [
       ['Oddly grows', ['oddly'], ''],
       ['Oddly and Tidewell share an office in Lugo', ['oddly', 'tidewell'], 'More.'],
+      ['Oddly was new', ['oddly'], ''],
     ],
   );
 });

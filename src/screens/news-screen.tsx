@@ -159,7 +159,7 @@ function Feed({ companies }: { companies: readonly Company[] }) {
       contentContainerStyle={[styles.list, { paddingBottom: spacing.xl + bottom }]}
       ListHeaderComponent={<FeedHeader feed={state.feed} />}
       ListEmptyComponent={
-        <AppText tone="mutedText">No news about your companies in the last three months.</AppText>
+        <AppText tone="mutedText">No news about your companies in the last six months.</AppText>
       }
     />
   );

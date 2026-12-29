@@ -22,7 +22,7 @@ interface DurableObjectState {
 
 /**
  * There is only one, so changes wait for each other like they do on a computer. It also gets 30
- * seconds of processor time on the free plan. A Worker gets 10 ms, too little to read the feeds.
+ * seconds of processor time on the free plan, and a Worker only 10 ms.
  */
 export class NewsServer {
   private readonly app: Promise<NewsApp>;
@@ -36,6 +36,8 @@ export class NewsServer {
       },
       searches: createSearches({
         languages: env.NEWS_LANGUAGES,
+        // It answers Cloudflare with an error, or with the page that asks whether you are a robot.
+        google: false,
         currentsKey: env.CURRENTS_API_KEY,
         tavilyKey: env.TAVILY_API_KEY,
       }),
