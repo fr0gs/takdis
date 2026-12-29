@@ -85,6 +85,12 @@ export async function openTab(page: Page, name: Tab) {
   await page.getByRole('tab', { name }).click();
 }
 
+/** The pie charts are in a menu on the Investments tab. */
+export async function chooseChart(page: Page, name: 'By industry' | 'By platform') {
+  await page.getByTestId('view-menu').click();
+  await page.getByRole('radio', { name }).click();
+}
+
 export async function loadDemo(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Load demo data' }).click();

@@ -1,4 +1,4 @@
-import { expect, loadDemo, openTab, test } from './test';
+import { chooseChart, expect, loadDemo, openTab, test } from './test';
 
 test('the menu switches between the list and the pie chart by industry', async ({ page, rates }) => {
   rates.online = true;
@@ -11,7 +11,7 @@ test('the menu switches between the list and the pie chart by industry', async (
   await expect(list).toHaveAttribute('aria-selected', 'true');
   await expect(rows).toHaveCount(11);
 
-  await industry.click();
+  await chooseChart(page, 'By industry');
   await expect(industry).toHaveAttribute('aria-selected', 'true');
   await expect(rows).toHaveCount(0);
   await expect(split.getByTestId('donut')).toContainText('€9,783.00');
@@ -48,7 +48,7 @@ test('the menu switches between the list and the pie chart by industry', async (
 test('there is one pie chart per currency while there is no rate', async ({ page }) => {
   await loadDemo(page);
   await openTab(page, 'Investments');
-  await page.getByTestId('view-industry').click();
+  await chooseChart(page, 'By industry');
   await expect(page.getByTestId('donut')).toHaveCount(3);
   for (const [code, others] of [
     ['EUR', /£|\$/],

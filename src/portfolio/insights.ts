@@ -3,9 +3,11 @@ import { groupByCompany, normalizeText, type Company } from './companies';
 import { isHeld, isValuedAtCost, missingRates, totalMoney } from './totals';
 import {
   CURRENCIES,
+  PLATFORMS,
   type Currency,
   type ForeignCurrency,
   type Investment,
+  type Platform,
   type Rates,
 } from './types';
 
@@ -72,6 +74,23 @@ export interface IndustrySplit {
   value: number;
   /** Largest first, and not set last. Empty when nothing is held any more. */
   slices: IndustrySlice[];
+}
+
+export interface PlatformSlice {
+  platform: Platform;
+  /** What is still held. */
+  value: number;
+  /** The part of everything still held, from 0 to 1. */
+  share: number;
+  /** Also those with nothing still held, because the list of the platform has them too. */
+  companies: number;
+}
+
+export interface PlatformValueSplit {
+  currency: Currency;
+  value: number;
+  /** Largest first. */
+  slices: PlatformSlice[];
 }
 
 export interface CurrencyInsights {
@@ -318,6 +337,37 @@ export function splitByIndustry(
     value: cents(groups.reduce((total, { value }) => total + value, 0)),
     slices: groups.map((group) => ({ ...group, color: colors.get(group.key) ?? null })),
   }));
+}
+
+/**
+ * The current value by platform of the rounds that are shown: one split in EUR, or one per currency
+ * without `rates`.
+ */
+export function splitByPlatform(
+  shown: readonly Company[],
+  rates: Rates | null,
+): PlatformValueSplit[] {
+  const currencies = rates
+    ? (['EUR'] as const)
+    : CURRENCIES.filter((code) => paidIn(shown, code).length > 0);
+  return currencies.map((currency) => {
+    const companies = rates ? shown : paidIn(shown, currency);
+    const rounds = companies.flatMap((company) => company.rounds);
+    const sum = sumIn(rates, currency);
+    const groups = PLATFORMS.flatMap((platform) => {
+      const own = rounds.filter((round) => round.platform === platform);
+      if (own.length === 0) return [];
+      return [{ platform, value: sum(own).value, companies: groupByCompany(own).length }];
+    });
+    const value = cents(groups.reduce((total, group) => total + group.value, 0));
+    return {
+      currency,
+      value,
+      slices: groups
+        .map((group) => ({ ...group, share: value > 0 ? group.value / value : 0 }))
+        .sort((a, b) => b.value - a.value),
+    };
+  });
 }
 
 /** A long list is folded to its two ends, unless that would only hide one or two. */

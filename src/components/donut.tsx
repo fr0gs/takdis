@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import { formatPercent } from '@/portfolio/format';
 import { useTheme } from '@/theme';
@@ -15,8 +15,8 @@ const LABEL_HEIGHT = 20;
 /** The percentages of smaller slices would run into each other. */
 const SMALLEST_LABEL = 0.04;
 
-export interface DonutSlice {
-  key: string;
+export interface DonutSlice<K extends string = string> {
+  key: K;
   /** From 0 to 1. Together they are 1. */
   share: number;
   color: string;
@@ -37,11 +37,27 @@ function Wedge({ start, sweep, color }: { start: number; sweep: number; color: s
   );
 }
 
+/** Where a press landed in the pressed view. The phone and the browser name it differently. */
+function pointOf({ nativeEvent }: GestureResponderEvent) {
+  const event: { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number } =
+    nativeEvent;
+  return { x: event.locationX ?? event.offsetX ?? 0, y: event.locationY ?? event.offsetY ?? 0 };
+}
+
 /**
  * A ring of slices, clockwise from the top. Made of plain views: a drawing library has native code,
  * which would need a new APK. It is only a picture, so the numbers also have to be written near it.
  */
-export function Donut({ slices, center }: { slices: DonutSlice[]; center: string }) {
+export function Donut<K extends string>({
+  slices,
+  center,
+  onSelect,
+}: {
+  slices: DonutSlice<K>[];
+  center: string;
+  /** Called for a press on a slice. A screen reader needs buttons of its own near the ring. */
+  onSelect?: (key: K) => void;
+}) {
   const { colors } = useTheme();
   const visible = slices.filter(({ share }) => share > 0);
   const arcs = visible.map((slice, index) => ({
@@ -49,6 +65,16 @@ export function Donut({ slices, center }: { slices: DonutSlice[]; center: string
     start: visible.slice(0, index).reduce((total, { share }) => total + share * 360, 0),
     sweep: slice.share * 360,
   }));
+
+  function selectAt(event: GestureResponderEvent) {
+    const { x, y } = pointOf(event);
+    const distance = Math.hypot(x - RADIUS, y - RADIUS);
+    if (distance < HOLE / 2 || distance > RADIUS) return;
+    const degrees = ((Math.atan2(x - RADIUS, RADIUS - y) * 180) / Math.PI + 360) % 360;
+    const arc = arcs.find(({ start, sweep }) => degrees >= start && degrees < start + sweep);
+    if (arc) onSelect?.(arc.key);
+  }
+
   return (
     <View
       style={styles.box}
@@ -81,6 +107,16 @@ export function Donut({ slices, center }: { slices: DonutSlice[]; center: string
             {center}
           </AppText>
         </View>
+        {/* On top and empty, so that the point of a press is counted from the corner of the ring. */}
+        {onSelect ? (
+          <Pressable
+            testID="donut-press"
+            accessible={false}
+            focusable={false}
+            onPress={selectAt}
+            style={styles.layer}
+          />
+        ) : null}
       </View>
       {arcs
         .filter(({ share }) => share >= SMALLEST_LABEL)

@@ -1,0 +1,19 @@
+appId: com.fr0gs.portfolio.dev
+name: A platform of the pie chart lists its investments
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+# The menu is Android's own, so the browser tests don't cover it.
+- tapOn:
+    id: view-menu
+- tapOn: By platform
+- takeScreenshot: platform-chart
+- scrollUntilVisible:
+    element: .*Wefunder.*
+    timeout: 20000
+- tapOn: .*Wefunder.*
+- assertVisible: Harbor & Finch Coffee
+- assertVisible: Filters \(1\)

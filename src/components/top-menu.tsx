@@ -1,10 +1,33 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { MAX_WIDTH, radius, spacing, TOUCH_SIZE, useTheme } from '@/theme';
+import { MAX_WIDTH, spacing } from '@/theme';
 
-import { AppText } from './app-text';
+import { TabButton } from './tab-button';
+import { TabDropdown, type TabDropdownProps } from './tab-dropdown';
 
-/** Switches between the views of one screen. Stays in place while the view scrolls. */
+interface Option<T extends string> {
+  value: T;
+  label: string;
+}
+
+/** Several views behind one button. It keeps naming the one that was open last. */
+function DropdownTab<T extends string>({
+  options,
+  value,
+  onChange,
+}: Omit<TabDropdownProps<T>, 'shown'>) {
+  const open = options.find((option) => option.value === value);
+  const [last, setLast] = useState(value);
+  if (open && last !== value) setLast(value);
+  const shown = open ?? options.find((option) => option.value === last) ?? options[0]!;
+  return <TabDropdown options={options} value={value} shown={shown} onChange={onChange} />;
+}
+
+/**
+ * Switches between the views of one screen. Stays in place while the view scrolls. A list of options
+ * shares one button, which opens a menu of them.
+ */
 export function TopMenu<T extends string>({
   label,
   options,
@@ -12,34 +35,25 @@ export function TopMenu<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly (Option<T> | readonly Option<T>[])[];
   value: T;
   onChange: (value: T) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View role="tablist" aria-label={label} style={styles.menu}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
+      {options.map((option) =>
+        'value' in option ? (
+          <TabButton
             key={option.value}
-            role="tab"
-            aria-selected={selected}
+            label={option.label}
+            selected={option.value === value}
             testID={`view-${option.value}`}
             onPress={() => onChange(option.value)}
-            style={({ pressed }) => [
-              styles.item,
-              { backgroundColor: selected ? colors.text : colors.surface },
-              pressed && styles.pressed,
-            ]}
-          >
-            <AppText variant="strong" style={selected && { color: colors.background }}>
-              {option.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
+          />
+        ) : (
+          <DropdownTab key={option[0]!.value} options={option} value={value} onChange={onChange} />
+        ),
+      )}
     </View>
   );
 }
@@ -53,12 +67,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
+    // A menu that opens from here goes over the view below.
+    zIndex: 1,
   },
-  item: {
-    minHeight: TOUCH_SIZE,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-  },
-  pressed: { opacity: 0.7 },
 });
