@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -62,14 +63,17 @@ export default function RootLayout() {
     },
   };
   return (
-    <ThemeProvider value={navigationTheme}>
-      <PortfolioProvider>
-        <FiltersProvider>
-          <Screens />
-        </FiltersProvider>
-      </PortfolioProvider>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    // Without it, Android doesn't notice swipes.
+    <GestureHandlerRootView>
+      <ThemeProvider value={navigationTheme}>
+        <PortfolioProvider>
+          <FiltersProvider>
+            <Screens />
+          </FiltersProvider>
+        </PortfolioProvider>
+        <StatusBar style="auto" />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 

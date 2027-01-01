@@ -4,7 +4,7 @@ import { type as typeScale, useTheme } from '@/theme';
 
 export interface AppTextProps extends TextProps {
   variant?: keyof typeof typeScale;
-  tone?: 'text' | 'mutedText' | 'accent' | 'onAccent' | 'positive' | 'negative';
+  tone?: 'text' | 'mutedText' | 'accent' | 'onAccent' | 'positive' | 'negative' | 'onNegative';
 }
 
 export function AppText({ variant = 'body', tone = 'text', style, ...props }: AppTextProps) {

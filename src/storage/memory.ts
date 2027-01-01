@@ -20,7 +20,9 @@ export function createMemoryStorage(): PortfolioStorage {
       for (const item of items) investments.set(item.id, { ...item });
     },
     async deleteInvestments(which) {
-      investments = which === 'demo' ? withoutDemo() : new Map();
+      if (which === 'all') investments = new Map();
+      else if (which === 'demo') investments = withoutDemo();
+      else for (const id of which) investments.delete(id);
     },
     async getRates() {
       return { ...saved, rates: { ...saved.rates } };

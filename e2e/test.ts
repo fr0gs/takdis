@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 const DIST = join(__dirname, '..', 'dist');
 const TYPES: Record<string, string> = {
@@ -100,6 +100,26 @@ export async function loadDemo(page: Page) {
 export async function refreshRates(page: Page) {
   await openTab(page, 'Settings');
   await page.getByRole('button', { name: 'Refresh rates' }).click();
+}
+
+/**
+ * Swipes something to the left with a finger. A mouse drag won't do: on a link, the browser starts
+ * to drag the link itself.
+ */
+export async function swipeLeft(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const finger = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+    finger.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    });
+  await touch('touchStart', box.x + box.width - 20);
+  for (let step = 1; step <= 10; step++) await touch('touchMove', box.x + box.width - 20 - step * 20);
+  await touch('touchEnd');
+  await finger.detach();
 }
 
 /** Chooses a file on the import screen. */

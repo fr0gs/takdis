@@ -30,6 +30,7 @@ export interface Portfolio {
   /** Saves investments that were changed by hand. */
   updateInvestments(investments: Investment[]): Promise<void>;
   loadDemo(): Promise<void>;
+  deleteInvestments(ids: readonly string[]): Promise<void>;
   deleteAll(): Promise<void>;
   /** Fetches and saves the rates now, however fresh they are. Rejects when that isn't possible. */
   refreshRates(): Promise<void>;
@@ -115,6 +116,7 @@ export function PortfolioProvider({
         importInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: true })),
         updateInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: false })),
         loadDemo: () => change(storage.saveInvestments(demoInvestments(), { removeDemo: true })),
+        deleteInvestments: (ids) => change(storage.deleteInvestments(ids)),
         deleteAll: () => change(storage.deleteInvestments('all')),
         refreshRates,
       },

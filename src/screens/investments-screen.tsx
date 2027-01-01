@@ -1,15 +1,19 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { GainText } from '@/components/gain-text';
 import { Icon } from '@/components/icon';
 import { IndustrySplits } from '@/components/industry-splits';
 import { Divider, Screen } from '@/components/layout';
 import { PlatformPies } from '@/components/platform-pies';
+import { SwipeToDelete } from '@/components/swipe-to-delete';
 import { TopMenu } from '@/components/top-menu';
 import { statusesOf, platformsOf } from '@/portfolio/companies';
+import { deletionQuestion } from '@/portfolio/delete';
 import { applyFilters, countActiveFilters, NO_FILTERS, type CompanyMatch } from '@/portfolio/filters';
 import { formatMoney, plural } from '@/portfolio/format';
 import { splitByIndustry, splitByPlatform } from '@/portfolio/insights';
@@ -29,6 +33,7 @@ const VIEWS = [
 ] as const;
 
 function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
+  const { colors } = useTheme();
   const { company, rounds } = match;
   const facts = [...platformsOf(rounds).map((id) => PLATFORM_LABELS[id]), company.industry, company.country];
   const statuses = statusesOf(rounds).filter((status) => status !== 'active');
@@ -41,28 +46,62 @@ function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null
       {/* `asChild` drops a style function, so the layout is on a view inside. */}
       <Pressable testID="company-row">
         {({ pressed }) => (
-          <View style={[styles.row, pressed && styles.pressed]}>
-            <View style={styles.rowText}>
-              <AppText variant="strong">{company.name}</AppText>
-              <AppText variant="small" tone="mutedText">
-                {facts.filter(Boolean).join(' · ')}
-              </AppText>
-              <AppText variant="small" tone="mutedText">
-                {[count, ...statuses.map((status) => STATUS_LABELS[status])].join(' · ')}
-              </AppText>
-            </View>
-            <View style={styles.rowMoney}>
-              {totalMoney(rounds, rates).map((money) => (
-                <View key={money.currency} style={styles.rowMoney}>
-                  <AppText variant="strong">{formatMoney(money.value, money.currency)}</AppText>
-                  <GainText money={money} variant="small" />
-                </View>
-              ))}
+          // Opaque, also while pressed: the delete button is behind the row.
+          <View style={{ backgroundColor: colors.background }}>
+            <View style={[styles.row, pressed && styles.pressed]}>
+              <View style={styles.rowText}>
+                <AppText variant="strong">{company.name}</AppText>
+                <AppText variant="small" tone="mutedText">
+                  {facts.filter(Boolean).join(' · ')}
+                </AppText>
+                <AppText variant="small" tone="mutedText">
+                  {[count, ...statuses.map((status) => STATUS_LABELS[status])].join(' · ')}
+                </AppText>
+              </View>
+              <View style={styles.rowMoney}>
+                {totalMoney(rounds, rates).map((money) => (
+                  <View key={money.currency} style={styles.rowMoney}>
+                    <AppText variant="strong">{formatMoney(money.value, money.currency)}</AppText>
+                    <GainText money={money} variant="small" />
+                  </View>
+                ))}
+              </View>
             </View>
           </View>
         )}
       </Pressable>
     </Link>
+  );
+}
+
+/** A company of the list. Deleting it takes the rounds it shows, not the ones the filters hide. */
+function CompanyItem({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
+  const [asking, setAsking] = useState(false);
+  const { company, rounds } = match;
+
+  if (asking) {
+    return (
+      <View style={[styles.inset, styles.asking]}>
+        <ConfirmDelete
+          question={deletionQuestion(company, rounds)}
+          rounds={rounds}
+          onClose={() => setAsking(false)}
+        />
+      </View>
+    );
+  }
+  return (
+    <SwipeToDelete label={`Delete ${company.name}`} onDelete={() => setAsking(true)}>
+      <CompanyRow match={match} rates={rates} />
+    </SwipeToDelete>
+  );
+}
+
+function ListDivider() {
+  return (
+    <View style={styles.inset}>
+      <Divider />
+    </View>
   );
 }
 
@@ -179,12 +218,13 @@ export function InvestmentsScreen() {
           key={filters.platforms.join()}
           data={matches}
           keyExtractor={(match) => match.company.key}
-          renderItem={({ item }) => <CompanyRow match={item} rates={usableRates} />}
-          ItemSeparatorComponent={Divider}
+          renderItem={({ item }) => <CompanyItem match={item} rates={usableRates} />}
+          ItemSeparatorComponent={ListDivider}
           keyboardShouldPersistTaps="handled"
+          // No space at the sides, so that a swiped row reaches the edges of the screen.
           contentContainerStyle={styles.list}
-          ListHeaderComponent={header}
-          ListEmptyComponent={noMatches}
+          ListHeaderComponent={<View style={styles.inset}>{header}</View>}
+          ListEmptyComponent={<View style={styles.inset}>{noMatches}</View>}
         />
       ) : (
         // A new one for each chart, so that it starts at the top.
@@ -205,7 +245,8 @@ export function InvestmentsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  list: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: spacing.lg },
+  list: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingVertical: spacing.lg },
+  inset: { paddingHorizontal: spacing.lg },
   header: { gap: spacing.md, paddingBottom: spacing.sm },
   controls: { flexDirection: 'row', gap: spacing.sm },
   search: {
@@ -218,7 +259,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   input: { flex: 1, minWidth: 0, paddingVertical: 0 },
-  row: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.md },
+  row: { flexDirection: 'row', gap: spacing.lg, padding: spacing.lg, paddingVertical: spacing.md },
+  asking: { paddingVertical: spacing.md },
   rowText: { flex: 1 },
   rowMoney: { alignItems: 'flex-end' },
   pressed: { opacity: 0.6 },

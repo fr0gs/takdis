@@ -3,7 +3,7 @@ import type { ColorValue } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-type AndroidSymbol = NonNullable<Extract<SymbolViewProps['name'], object>['android']>;
+export type IconName = NonNullable<Extract<SymbolViewProps['name'], object>['android']>;
 
 /** A Material symbol. Always decoration: the text or label next to it carries the meaning. */
 export function Icon({
@@ -11,7 +11,7 @@ export function Icon({
   color,
   size = 24,
 }: {
-  name: AndroidSymbol;
+  name: IconName;
   color?: ColorValue;
   size?: number;
 }) {

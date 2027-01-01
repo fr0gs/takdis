@@ -38,6 +38,7 @@ interface Palette {
   accentSurface: string;
   positive: string;
   negative: string;
+  onNegative: string;
   /** The bars of the graphs. Not a platform's colour, because they are not about a platform. */
   data: string;
   /** The slices of a pie chart, in an order that keeps neighbours apart for colour-blind people. */
@@ -59,6 +60,7 @@ const light: Palette = {
   accentSurface: '#e3edf9',
   positive: '#0a6b3d',
   negative: '#b3261e',
+  onNegative: '#ffffff',
   data: '#6a4ce2',
   slices: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
   otherSlice: '#b4b4b4',
@@ -76,6 +78,7 @@ const dark: Palette = {
   accentSurface: '#1f3350',
   positive: '#6fd19c',
   negative: '#ffb4ab',
+  onNegative: '#690005',
   data: '#9887ef',
   slices: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
   otherSlice: '#5c5c5c',
