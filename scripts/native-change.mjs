@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs';
 
 import { mustRun } from './lib.mjs';
 
-const MARKER = '<!-- takdis: native change -->';
+const MARKER = '<!-- kogu: native change -->';
 const BUILDS_A_MONTH = 15;
 const USABLE = ['NEW', 'IN_QUEUE', 'IN_PROGRESS', 'FINISHED'];
 
@@ -43,8 +43,8 @@ const body = [
       'so the new APK has to be installed by hand once it is ready.',
   '',
   development.hasApk
-    ? 'The installed Portfolio Dev app can open the preview of this pull request.'
-    : 'The preview needs a new Portfolio Dev app. It is not built automatically. To build it: ' +
+    ? 'The installed Kogu Dev app can open the preview of this pull request.'
+    : 'The preview needs a new Kogu Dev app. It is not built automatically. To build it: ' +
       '`npx eas-cli@latest build --platform android --profile development`',
   '',
   `Builds started this month: ${used} of the ${BUILDS_A_MONTH} in the free plan.`,

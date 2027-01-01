@@ -1,6 +1,6 @@
 ---
 name: ship-feature
-description: Take a change to the Portfolio app from an idea to a pull request that is ready to merge, with tests, screenshots and passing checks. Use when asked to build, add, change or fix something in the app and open a pull request for it.
+description: Take a change to the Kogu app from an idea to a pull request that is ready to merge, with tests, screenshots and passing checks. Use when asked to build, add, change or fix something in the app and open a pull request for it.
 ---
 
 # Ship a feature

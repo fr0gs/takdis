@@ -60,7 +60,7 @@ async function nativeFingerprint() {
 }
 
 async function build() {
-  const stamp = join(ROOT, 'android/.takdis-fingerprint');
+  const stamp = join(ROOT, 'android/.kogu-fingerprint');
   const fingerprint = await nativeFingerprint();
   if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== fingerprint) {
     await mustRun('npx', ['expo', 'prebuild', '--platform', 'android', '--clean', '--no-install'], {
@@ -101,10 +101,10 @@ function createAvd(model) {
     .split('\n')
     .filter((line) => !/^(AvdId|avd\.ini\.displayname|sdcard\.|hw\.sdCard)/.test(line));
   rmSync(AVD_HOME, { recursive: true, force: true });
-  const copy = join(AVD_HOME, 'takdis.avd');
+  const copy = join(AVD_HOME, 'kogu.avd');
   mkdirSync(copy, { recursive: true });
   writeFileSync(join(copy, 'config.ini'), [...settings, 'hw.sdCard=no', ''].join('\n'));
-  writeFileSync(join(AVD_HOME, 'takdis.ini'), `avd.ini.encoding=UTF-8\npath=${copy}\n`);
+  writeFileSync(join(AVD_HOME, 'kogu.ini'), `avd.ini.encoding=UTF-8\npath=${copy}\n`);
 }
 
 async function startEmulator(model) {
@@ -117,7 +117,7 @@ async function startEmulator(model) {
   const log = openSync(join(ROOT, '.verify/emulator.log'), 'w');
   const emulator = spawn(
     join(sdk, 'emulator/emulator'),
-    ['-avd', 'takdis', '-port', String(port), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot'],
+    ['-avd', 'kogu', '-port', String(port), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot'],
     { stdio: ['ignore', log, log], env: { ...process.env, ANDROID_AVD_HOME: AVD_HOME, ANDROID_SDK_ROOT: sdk } },
   );
   const serial = `emulator-${port}`;
