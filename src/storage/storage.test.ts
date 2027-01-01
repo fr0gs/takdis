@@ -82,6 +82,15 @@ describe.each([
     expect(await storage.getInvestments()).toEqual(expect.arrayContaining([changed, real[1]]));
   });
 
+  test('deletes the investments with the given ids, and no other', async () => {
+    const storage = create();
+    await storage.saveInvestments(real, { removeDemo: false });
+    await storage.deleteInvestments([real[0]!.id, real[2]!.id]);
+    expect(await storage.getInvestments()).toEqual([real[1]]);
+    await storage.deleteInvestments([]);
+    expect(await storage.getInvestments()).toEqual([real[1]]);
+  });
+
   test('removes demo data without touching real data', async () => {
     const storage = create();
     await storage.saveInvestments(demo, { removeDemo: false });

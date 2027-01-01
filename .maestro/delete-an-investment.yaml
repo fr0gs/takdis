@@ -1,0 +1,32 @@
+appId: com.fr0gs.portfolio.dev
+name: A deleted investment is still gone after the app is closed
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+# From the list, by swiping the company.
+- swipe:
+    from:
+      text: Casa Tejado Solar
+    direction: LEFT
+- takeScreenshot: delete-swiped
+- tapOn: Delete Casa Tejado Solar
+- assertVisible: Delete Casa Tejado Solar and its only round.*
+- takeScreenshot: delete-asking
+- tapOn: Yes, delete
+- assertNotVisible: Casa Tejado Solar
+# One round, from the company. The first button is the newest round's.
+- tapOn: Bramblebot Robotics
+- tapOn: Delete the round of.*
+- assertVisible: Delete the Bramblebot Robotics round .*The other 2 stay.*
+- tapOn: Yes, delete
+- assertVisible: 2 rounds
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-investments
+- assertNotVisible: Casa Tejado Solar
+- tapOn: Bramblebot Robotics
+- assertVisible: 2 rounds

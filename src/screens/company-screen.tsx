@@ -1,12 +1,16 @@
 import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { CompanyWebsite } from '@/components/company-website';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { ExternalLink } from '@/components/external-link';
 import { GainText } from '@/components/gain-text';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { Divider, Fact, Screen, Section } from '@/components/layout';
+import type { Company } from '@/portfolio/companies';
+import { deletionQuestion } from '@/portfolio/delete';
 import { formatDate, formatMoney, formatNumber, plural } from '@/portfolio/format';
 import { linkHost } from '@/portfolio/links';
 import { eurRates, totalMoney } from '@/portfolio/totals';
@@ -14,18 +18,30 @@ import { PLATFORM_LABELS, STATUS_LABELS, type Investment } from '@/portfolio/typ
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing, TOUCH_SIZE, useTheme } from '@/theme';
 
-function EditButton({ round }: { round: Investment }) {
+function RoundButton({
+  title,
+  icon,
+  tone,
+  round,
+  onPress,
+}: {
+  title: 'Edit' | 'Delete';
+  icon: IconName;
+  tone: 'accent' | 'negative';
+  round: Investment;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
       role="button"
-      aria-label={`Edit the round of ${formatDate(round.date)}`}
-      onPress={() => router.push({ pathname: '/edit', params: { id: round.id } })}
-      style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+      aria-label={`${title} the round of ${formatDate(round.date)}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Icon name="edit" size={18} color={colors.accent} />
-      <AppText variant="strong" tone="accent">
-        Edit
+      <Icon name={icon} size={18} color={colors[tone]} />
+      <AppText variant="strong" tone={tone}>
+        {title}
       </AppText>
     </Pressable>
   );
@@ -39,15 +55,38 @@ function currentValueText({ status, currency, currentValue, valuationDate }: Inv
 }
 
 /** Always in the currency that was paid. */
-function Round({ round }: { round: Investment }) {
+function Round({ company, round }: { company: Company; round: Investment }) {
+  const [asking, setAsking] = useState(false);
   const { currency, shares, sharePrice, proceeds } = round;
   const [money] = totalMoney([round], null);
   return (
     <View style={styles.round} testID="round">
       <View style={styles.roundHeader}>
         <AppText variant="strong">{formatDate(round.date)}</AppText>
-        <EditButton round={round} />
+        <View style={styles.buttons}>
+          <RoundButton
+            title="Edit"
+            icon="edit"
+            tone="accent"
+            round={round}
+            onPress={() => router.push({ pathname: '/edit', params: { id: round.id } })}
+          />
+          <RoundButton
+            title="Delete"
+            icon="delete"
+            tone="negative"
+            round={round}
+            onPress={() => setAsking(true)}
+          />
+        </View>
       </View>
+      {asking ? (
+        <ConfirmDelete
+          question={deletionQuestion(company, [round])}
+          rounds={[round]}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
       <Fact label="Platform">{PLATFORM_LABELS[round.platform]}</Fact>
       {round.instrument ? <Fact label="Instrument">{round.instrument}</Fact> : null}
       <Fact label="Status">{STATUS_LABELS[round.status]}</Fact>
@@ -75,7 +114,17 @@ function Round({ round }: { round: Investment }) {
 export function CompanyScreen({ companyKey }: { companyKey: string }) {
   const { companies, investments, rates } = usePortfolio();
   const company = companies.find(({ key }) => key === companyKey);
+  // Its last round was deleted from this screen, so there is nothing left to show here.
+  const [wasThere] = useState(company !== undefined);
+  const deleted = wasThere && !company;
 
+  useEffect(() => {
+    if (!deleted) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/investments');
+  }, [deleted]);
+
+  if (deleted) return null;
   if (!company) {
     return (
       <Screen>
@@ -107,7 +156,7 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
         {company.rounds.map((round, index) => (
           <View key={round.id} style={styles.round}>
             {index > 0 ? <Divider /> : null}
-            <Round round={round} />
+            <Round company={company} round={round} />
           </View>
         ))}
       </Section>
@@ -118,7 +167,8 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
 const styles = StyleSheet.create({
   round: { gap: spacing.xs },
   roundHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  edit: {
+  buttons: { flexDirection: 'row', gap: spacing.lg },
+  button: {
     minHeight: TOUCH_SIZE,
     minWidth: TOUCH_SIZE,
     flexDirection: 'row',

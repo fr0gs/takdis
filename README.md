@@ -61,6 +61,13 @@ The export has two columns for this. `download_date` is the date that the platfo
 instead of adding one. `hand_edited` lists what was set by hand. With both, deleting everything and
 importing the export brings it all back. Leave `download_date` empty on a row you add yourself.
 
+## Deleting an investment
+
+On **Investments**, swipe a company to the left and tap **Delete**. With a search or filters on, only
+the rounds that the row shows are deleted. To delete a single round, open the company and tap
+**Delete** on it. The app asks first, and there is no undo. Importing a file that has a deleted round
+adds it again, without what you had set by hand.
+
 ## Links
 
 A round can have the link to its campaign: tap **Edit** on the round and fill in **Campaign link**.

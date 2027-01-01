@@ -133,10 +133,15 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
     },
     async deleteInvestments(which) {
       const db = await database();
-      await db.runAsync(
-        which === 'demo' ? 'DELETE FROM investments WHERE isDemo = 1' : 'DELETE FROM investments',
-        [],
-      );
+      // One statement, so that either all of them go or none does.
+      if (which === 'all') await db.runAsync('DELETE FROM investments', []);
+      else if (which === 'demo') await db.runAsync('DELETE FROM investments WHERE isDemo = 1', []);
+      else {
+        await db.runAsync(
+          `DELETE FROM investments WHERE id IN (${which.map(() => '?').join(', ')})`,
+          [...which],
+        );
+      }
     },
     async getRates() {
       const db = await database();
