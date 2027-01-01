@@ -4,17 +4,20 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * APP_VARIANT decides which of the two apps this is. It changes the package name, and so the
  * native fingerprint: eas.json, CI and `eas update` must all use the same value.
  * `src/config/variants.test.ts` checks that they do.
+ *
+ * The app used to be called Portfolio. The package names have to stay: Android would install another
+ * name as a separate app, without the investments.
  */
 const VARIANTS = {
   development: {
-    name: 'Portfolio Dev',
+    name: 'Kogu Dev',
     package: 'com.fr0gs.portfolio.dev',
     scheme: 'portfolio-dev',
     icon: './assets/images/icon-dev.png',
     iconBackground: '#8a3a00',
   },
   production: {
-    name: 'Portfolio',
+    name: 'Kogu',
     package: 'com.fr0gs.portfolio',
     scheme: 'portfolio',
     icon: './assets/images/icon.png',

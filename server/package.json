@@ -1,5 +1,5 @@
 {
-  "name": "portfolio-news-server",
+  "name": "kogu-news-server",
   "private": true,
   "type": "module",
   "engines": {

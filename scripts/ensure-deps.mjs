@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 import { mustRun, ROOT } from './lib.mjs';
 
-const STAMP = join(ROOT, 'node_modules', '.takdis-lock-hash');
+const STAMP = join(ROOT, 'node_modules', '.kogu-lock-hash');
 
 export async function ensureDeps() {
   const hash = createHash('sha256')

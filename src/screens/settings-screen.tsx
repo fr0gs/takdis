@@ -150,7 +150,7 @@ function About() {
   const version = nativeApplicationVersion ?? Constants.expoConfig?.version ?? 'Unknown';
   return (
     <Section title="About">
-      <Fact label="App">{Constants.expoConfig?.name ?? 'Portfolio'}</Fact>
+      <Fact label="App">{Constants.expoConfig?.name ?? 'Kogu'}</Fact>
       <Fact label="Version">
         {nativeBuildVersion ? `${version} (${nativeBuildVersion})` : version}
       </Fact>

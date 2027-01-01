@@ -27,7 +27,7 @@ TAVILY_API_KEY=   # free at https://app.tavily.com
 On a computer both keys are optional, because it also uses Google News. Cloudflare needs at least one.
 
 In the app, fill in the address and the same secret under **Settings → News**. Use one app for each
-server: Portfolio and Portfolio Dev would replace each other's list.
+server: Kogu and Kogu Dev would replace each other's list.
 
 ## On Cloudflare
 
@@ -96,11 +96,11 @@ or with the page that asks whether you are a robot. The same search works from a
 
 `npm run server`, in the main folder. `PORT`, `HOST` and `NEWS_FILE` can be set too.
 
-The app only accepts `https`, except for this computer. To try it on a phone with Portfolio Dev,
+The app only accepts `https`, except for this computer. To try it on a phone with Kogu Dev,
 connected by USB and opened with `npm start`: run `adb reverse tcp:8787 tcp:8787` and use
 `http://localhost:8787`. On an emulator, use `http://10.0.2.2:8787`.
 
-Portfolio Dev opened with `npm start` also accepts the computer's address on the home network, without
+Kogu Dev opened with `npm start` also accepts the computer's address on the home network, without
 USB: start the server with `HOST=0.0.0.0 npm run server` and use `http://<address>:8787`. The secret
 and the companies then cross the Wi-Fi unencrypted. A firewall on the computer has to allow the port.
 

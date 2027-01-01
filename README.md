@@ -1,4 +1,4 @@
-# Portfolio
+# Kogu
 
 An Android app that shows startup crowdfunding investments from Crowdcube, Republic Europe (Seedrs)
 and Wefunder in one place. The investments come from a CSV file and stay on the phone: there is no
@@ -170,18 +170,18 @@ Needs Node 22 and Google Chrome.
 npm run verify         # everything that has to pass: lint, types, expo-doctor, tests, browser tests
 npm run verify:native  # Maestro flows on a local Android emulator
 npm run web            # the app in a browser; forgets everything when the page closes
-npm start              # for a phone with the Portfolio Dev app
+npm start              # for a phone with the Kogu Dev app
 npm run screenshots    # pictures with demo data
 npm run server         # the news server, on this computer
 ```
 
-There are two apps, which can be installed next to each other: **Portfolio** and **Portfolio Dev**,
+There are two apps, which can be installed next to each other: **Kogu** and **Kogu Dev**,
 for trying out pull requests. `APP_VARIANT` chooses between them.
 
 ## Releases
 
-A pull request gets a preview for Portfolio Dev and a comment that says whether it needs a new APK.
-Merging it sends an update to Portfolio, or builds a new APK if the native code changed.
+A pull request gets a preview for Kogu Dev and a comment that says whether it needs a new APK.
+Merging it sends an update to Kogu, or builds a new APK if the native code changed.
 
 To build an APK by hand (the free plan has 15 builds a month):
 

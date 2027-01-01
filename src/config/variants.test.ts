@@ -38,11 +38,11 @@ function configFor(variant: string | undefined) {
 
 test('the variants are two different apps, and forgetting APP_VARIANT gives the development one', () => {
   expect(configFor('production')).toMatchObject({
-    name: 'Portfolio',
+    name: 'Kogu',
     android: { package: 'com.fr0gs.portfolio', allowBackup: false },
   });
   expect(configFor('development')).toMatchObject({
-    name: 'Portfolio Dev',
+    name: 'Kogu Dev',
     android: { package: 'com.fr0gs.portfolio.dev', allowBackup: false },
   });
   expect(configFor(undefined)).toEqual(configFor('development'));

@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Portfolio
+# Kogu
 
 A personal Android app that shows startup investments from Crowdcube, Republic Europe (Seedrs) and
 Wefunder in one place. The investments stay on the phone. Only the news needs a server, which gets the
@@ -38,7 +38,7 @@ exists only for tests and keeps nothing.
   a computer and `cloudflare` on Cloudflare's free plan. The app only imports the types in
   `core/contract.ts`. See `server/README.md`.
 - `src/app`: routes only. Screens are in `src/screens`, and colours and sizes in `src/theme`.
-- `APP_VARIANT` picks the app: `development` is Portfolio Dev, `production` is Portfolio. It is part
+- `APP_VARIANT` picks the app: `development` is Kogu Dev, `production` is Kogu. It is part
   of the fingerprint, so `eas.json` and the workflows must agree. `src/config/variants.test.ts`
   checks that.
 - A merged pull request reaches the phone as an update when the fingerprint still matches the
