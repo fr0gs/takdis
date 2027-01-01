@@ -35,6 +35,20 @@ Importing the same file again adds nothing twice. A row is the same investment w
 company, date, currency and amount are the same; the other columns are updated. For Republic
 Europe, an empty date matches any date, so a date can be filled in later.
 
+## Sorting the list
+
+**Investments** is sorted by name. **Sort by** above the list changes that, until the app is closed:
+
+| Order | First |
+| --- | --- |
+| Value | The largest value still held |
+| Gain | The biggest gain in money, counting what was received |
+| Date | The company that was invested in last |
+| Valuation age | The oldest valuation of what is still held. Companies without one follow |
+
+With a search or filters on, only the rounds that a row shows count. While a rate is missing, amounts
+in different currencies can't be compared, so the list stays sorted by name and says so.
+
 ## Changing an investment by hand
 
 Open a company and tap **Edit** on a round. Date, shares, share price, instrument, current value,

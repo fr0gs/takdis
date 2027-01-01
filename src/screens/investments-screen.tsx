@@ -9,16 +9,33 @@ import { GainText } from '@/components/gain-text';
 import { Icon } from '@/components/icon';
 import { IndustrySplits } from '@/components/industry-splits';
 import { Divider, Screen } from '@/components/layout';
+import { Notice } from '@/components/notice';
+import { OptionPicker } from '@/components/option-picker';
 import { PlatformPies } from '@/components/platform-pies';
 import { SwipeToDelete } from '@/components/swipe-to-delete';
 import { TopMenu } from '@/components/top-menu';
 import { statusesOf, platformsOf } from '@/portfolio/companies';
 import { deletionQuestion } from '@/portfolio/delete';
 import { applyFilters, countActiveFilters, NO_FILTERS, type CompanyMatch } from '@/portfolio/filters';
-import { formatMoney, plural } from '@/portfolio/format';
+import { formatDate, formatMoney, plural } from '@/portfolio/format';
 import { splitByIndustry, splitByPlatform } from '@/portfolio/insights';
-import { eurRates, totalMoney } from '@/portfolio/totals';
-import { PLATFORM_LABELS, STATUS_LABELS, type Platform, type Rates } from '@/portfolio/types';
+import {
+  lastInvested,
+  needsRates,
+  oldestValuation,
+  SORT_LABELS,
+  SORT_ORDERS,
+  sortMatches,
+  type SortOrder,
+} from '@/portfolio/sort';
+import { eurRates, missingRates, totalMoney } from '@/portfolio/totals';
+import {
+  PLATFORM_LABELS,
+  STATUS_LABELS,
+  type Investment,
+  type Platform,
+  type Rates,
+} from '@/portfolio/types';
 import { useFilters } from '@/state/filters-provider';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { MAX_WIDTH, radius, spacing, TOUCH_SIZE, type, useTheme } from '@/theme';
@@ -32,11 +49,40 @@ const VIEWS = [
   ],
 ] as const;
 
-function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
+const SORT_OPTIONS = SORT_ORDERS.map((value) => ({ value, label: SORT_LABELS[value] }));
+
+/** What the list is sorted by, for the orders that a row doesn't otherwise show. */
+function sortFact(order: SortOrder, rounds: Investment[]): string | null {
+  if (order === 'date') {
+    const date = lastInvested(rounds);
+    return date ? `Last invested ${formatDate(date)}` : formatDate(date);
+  }
+  if (order !== 'valuation_age') return null;
+  const valuation = oldestValuation(rounds);
+  switch (valuation.kind) {
+    case 'dated':
+      return `Valued ${formatDate(valuation.date)}`;
+    case 'undated':
+      return 'Valuation date not known';
+    case 'not_valued':
+      return 'No current value';
+    case 'nothing_held':
+      return 'Nothing still held';
+  }
+}
+
+interface RowProps {
+  match: CompanyMatch;
+  rates: Rates | null;
+  order: SortOrder;
+}
+
+function CompanyRow({ match, rates, order }: RowProps) {
   const { colors } = useTheme();
   const { company, rounds } = match;
   const facts = [...platformsOf(rounds).map((id) => PLATFORM_LABELS[id]), company.industry, company.country];
   const statuses = statusesOf(rounds).filter((status) => status !== 'active');
+  const fact = sortFact(order, rounds);
   const count =
     rounds.length < company.rounds.length
       ? `${rounds.length} of ${plural(company.rounds.length, 'round')}`
@@ -57,6 +103,7 @@ function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null
                 <AppText variant="small" tone="mutedText">
                   {[count, ...statuses.map((status) => STATUS_LABELS[status])].join(' · ')}
                 </AppText>
+                {fact ? <AppText variant="small">{fact}</AppText> : null}
               </View>
               <View style={styles.rowMoney}>
                 {totalMoney(rounds, rates).map((money) => (
@@ -75,9 +122,9 @@ function CompanyRow({ match, rates }: { match: CompanyMatch; rates: Rates | null
 }
 
 /** A company of the list. Deleting it takes the rounds it shows, not the ones the filters hide. */
-function CompanyItem({ match, rates }: { match: CompanyMatch; rates: Rates | null }) {
+function CompanyItem(props: RowProps) {
   const [asking, setAsking] = useState(false);
-  const { company, rounds } = match;
+  const { company, rounds } = props.match;
 
   if (asking) {
     return (
@@ -92,7 +139,7 @@ function CompanyItem({ match, rates }: { match: CompanyMatch; rates: Rates | nul
   }
   return (
     <SwipeToDelete label={`Delete ${company.name}`} onDelete={() => setAsking(true)}>
-      <CompanyRow match={match} rates={rates} />
+      <CompanyRow {...props} />
     </SwipeToDelete>
   );
 }
@@ -149,6 +196,7 @@ export function InvestmentsScreen() {
   // In the route, so that another screen can open the one it means.
   const param = useLocalSearchParams<{ view?: string }>().view;
   const view = param === 'industry' || param === 'platform' ? param : 'list';
+  const [order, setOrder] = useState<SortOrder>('name');
   // Decided for the whole portfolio, so that filtering never changes the currency of the totals.
   const usableRates = eurRates(investments, rates);
   const matches = applyFilters(companies, filters);
@@ -180,16 +228,37 @@ export function InvestmentsScreen() {
       <SearchAndFilters />
       {matches.length > 0 ? (
         <View testID="list-totals">
-          <AppText variant="small" tone="mutedText">
-            {plural(matches.length, 'company', 'companies')}
-          </AppText>
           {totals.map((money) => (
             <AppText key={money.currency} variant="small" tone="mutedText">
               {formatMoney(money.value, money.currency)} now,{' '}
               {formatMoney(money.invested, money.currency)} invested
             </AppText>
           ))}
+          <View style={styles.countRow}>
+            <AppText variant="small" tone="mutedText">
+              {plural(matches.length, 'company', 'companies')}
+            </AppText>
+            {view === 'list' ? (
+              <View style={styles.sort}>
+                <AppText variant="small" tone="mutedText">
+                  Sort by
+                </AppText>
+                <OptionPicker
+                  label="Sort by"
+                  testID="sort-order"
+                  value={order}
+                  options={SORT_OPTIONS}
+                  onChange={setOrder}
+                />
+              </View>
+            ) : null}
+          </View>
         </View>
+      ) : null}
+      {view === 'list' && needsRates(order, matches, usableRates) ? (
+        <Notice>
+          {`Sorted by name for now: comparing amounts needs a rate for ${missingRates(investments, rates).join(' and ')}, which needs a connection.`}
+        </Notice>
       ) : null}
     </View>
   );
@@ -216,9 +285,9 @@ export function InvestmentsScreen() {
         <FlatList
           // A new list for other platforms, so that it doesn't open where the last one was scrolled to.
           key={filters.platforms.join()}
-          data={matches}
+          data={sortMatches(matches, order, usableRates)}
           keyExtractor={(match) => match.company.key}
-          renderItem={({ item }) => <CompanyItem match={item} rates={usableRates} />}
+          renderItem={({ item }) => <CompanyItem match={item} rates={usableRates} order={order} />}
           ItemSeparatorComponent={ListDivider}
           keyboardShouldPersistTaps="handled"
           // No space at the sides, so that a swiped row reaches the edges of the screen.
@@ -249,6 +318,8 @@ const styles = StyleSheet.create({
   inset: { paddingHorizontal: spacing.lg },
   header: { gap: spacing.md, paddingBottom: spacing.sm },
   controls: { flexDirection: 'row', gap: spacing.sm },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sort: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   search: {
     flex: 1,
     minHeight: TOUCH_SIZE,

@@ -1,0 +1,19 @@
+appId: com.fr0gs.portfolio.dev
+name: The list of investments is sorted from Android's menu
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+# The menu is Android's own, so the browser tests don't cover it.
+- tapOn:
+    id: sort-order
+- takeScreenshot: sort-menu
+- tapOn: Valuation age
+# The oldest valuation of the demo data, which no rate is needed to find.
+- assertVisible:
+    text: .*Harbor & Finch Coffee.*
+    above: .*Lumi Kettle.*
+- assertVisible: .*Valued .*2024.*
+- takeScreenshot: sorted-by-valuation-age
