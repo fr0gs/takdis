@@ -20,6 +20,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await loadDemo(page);
     await shot('overview-currencies');
+    await openTab(page, 'Investments');
+    await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Value');
+    await shot('investments-sort-without-rates');
+    await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Name');
     rates.online = true;
     await refreshRates(page);
     await expect(page.getByText('Rates updated.')).toBeVisible();
@@ -37,6 +41,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await openTab(page, 'Overview');
     await openTab(page, 'Investments');
     await shot('investments');
+    const sortBy = page.getByRole('combobox', { name: 'Sort by' });
+    await sortBy.selectOption('Value');
+    await shot('investments-by-value');
+    await sortBy.selectOption('Valuation age');
+    await shot('investments-by-valuation-age');
+    await sortBy.selectOption('Name');
     await page.getByTestId('view-menu').click();
     await shot('investments-chart-menu');
     await page.getByRole('radio', { name: 'By industry' }).click();
