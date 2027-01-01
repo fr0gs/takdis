@@ -36,5 +36,5 @@ export function ConfirmDelete({
 }
 
 const styles = StyleSheet.create({
-  confirm: { gap: spacing.sm },
+  confirm: { gap: spacing.sm, paddingVertical: spacing.md },
 });

@@ -81,7 +81,7 @@ function CompanyItem({ match, rates }: { match: CompanyMatch; rates: Rates | nul
 
   if (asking) {
     return (
-      <View style={[styles.inset, styles.asking]}>
+      <View style={styles.inset}>
         <ConfirmDelete
           question={deletionQuestion(company, rounds)}
           rounds={rounds}
@@ -260,7 +260,6 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, minWidth: 0, paddingVertical: 0 },
   row: { flexDirection: 'row', gap: spacing.lg, padding: spacing.lg, paddingVertical: spacing.md },
-  asking: { paddingVertical: spacing.md },
   rowText: { flex: 1 },
   rowMoney: { alignItems: 'flex-end' },
   pressed: { opacity: 0.6 },

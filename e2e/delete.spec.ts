@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 test('deletes a company by swiping it, after asking', async ({ page }) => {
   await swipeAndDelete(page, 'Lumi Kettle');
-  await expect(question(page)).toContainText('Delete Lumi Kettle, with its only round');
+  await expect(question(page)).toContainText('Delete Lumi Kettle and its only round');
   // Swiping is not a tap, which would open the company.
   await expect(page).toHaveURL(/\/investments/);
 
@@ -46,7 +46,7 @@ test('deletes only the rounds that the filters show', async ({ page }) => {
   await expect(row(page, 'Bramblebot')).toContainText('1 of 3 rounds');
 
   await swipeAndDelete(page, 'Bramblebot Robotics');
-  await expect(question(page)).toContainText('Delete the round of 20 May 2024 (£300.00)');
+  await expect(question(page)).toContainText('Delete the Bramblebot Robotics round of 20 May 2024 (£300.00)');
   await expect(question(page)).toContainText('The other 2 stay.');
   await confirm(page);
   await expect(row(page, 'Bramblebot')).toHaveCount(0);
@@ -89,7 +89,7 @@ test('deletes rounds from the company, and leaves it after the last one', async 
   await expect(rounds).toHaveCount(1);
 
   await deleteRound(page, '20 May 2024');
-  await expect(question(page)).toContainText('with its only round');
+  await expect(question(page)).toContainText('and its only round');
   await confirm(page);
 
   await expect(page).toHaveURL(/\/investments/);

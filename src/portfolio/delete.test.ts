@@ -13,7 +13,7 @@ const UNDONE = 'This can’t be undone.';
 
 test('names the only round of a company', () => {
   expect(deletionQuestion(kettle, kettle.rounds)).toBe(
-    `Delete Lumi Kettle, with its only round, the one of ${formatDate('2022-02-02')} ` +
+    `Delete Lumi Kettle and its only round, of ${formatDate('2022-02-02')} ` +
       `(${formatMoney(350, 'EUR')})? ${UNDONE}`,
   );
 });
@@ -26,7 +26,7 @@ test('says how many rounds go when all of them do', () => {
 
 test('says which round goes and how many stay', () => {
   expect(deletionQuestion(bramblebot, bramblebot.rounds.slice(0, 1))).toBe(
-    `Delete the round of ${formatDate('2024-05-20')} (${pounds(300)}) of Bramblebot Robotics? ` +
+    `Delete the Bramblebot Robotics round of ${formatDate('2024-05-20')} (${pounds(300)})? ` +
       `The other 2 stay. ${UNDONE}`,
   );
 });
@@ -41,6 +41,6 @@ test('lists the dates when several rounds go and some stay', () => {
 test('copes with a round without a date', () => {
   const undated = { ...kettle.rounds[0]!, date: '' };
   expect(deletionQuestion({ ...kettle, rounds: [undated] }, [undated])).toContain(
-    'the one without a date (',
+    'its only round, without a date (',
   );
 });

@@ -20,8 +20,8 @@ export function deletionQuestion(company: Company, rounds: readonly Investment[]
     const round = `${when(first)} (${formatMoney(first.amountInvested, first.currency)})`;
     question =
       rest === 0
-        ? `Delete ${name}, with its only round, the one ${round}?`
-        : `Delete the round ${round} of ${name}? ${stay}`;
+        ? `Delete ${name} and its only round, ${round}?`
+        : `Delete the ${name} round ${round}? ${stay}`;
   } else if (rest === 0) {
     question = `Delete ${name} with all ${total} rounds?`;
   } else {
