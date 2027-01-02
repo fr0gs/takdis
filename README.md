@@ -105,6 +105,17 @@ Google News. The demo companies are never sent.
 The list on the phone is the one that counts: a company that you delete is deleted from the server
 the next time you open the news. **Stop the news** deletes all of them, and the secret on the phone.
 
+## Fingerprint lock
+
+**Settings → Security → Fingerprint lock** asks for your fingerprint when the app opens, and when you
+come back to it after a minute or more. It is off until you turn it on, and both turning it on and
+turning it off ask for the fingerprint.
+
+Android also accepts the PIN, pattern or password of the phone, so a broken sensor doesn't lock you
+out. The lock hides the screens; it does not encrypt the investments beyond what Android already
+does. Exported files are not protected by it, and Android's list of recent apps may still show a
+picture of the last screen.
+
 ## Crowdcube downloads
 
 The portfolio file from Crowdcube can be imported as it is. These columns are read:

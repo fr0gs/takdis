@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { FiltersProvider } from '@/state/filters-provider';
+import { LockProvider } from '@/state/lock-provider';
 import { PortfolioProvider, usePortfolioState } from '@/state/portfolio-provider';
 import { spacing, useTheme } from '@/theme';
 import { useUpdateOnForeground } from '@/updates/use-update-on-foreground';
@@ -66,11 +67,13 @@ export default function RootLayout() {
     // Without it, Android doesn't notice swipes.
     <GestureHandlerRootView>
       <ThemeProvider value={navigationTheme}>
-        <PortfolioProvider>
-          <FiltersProvider>
-            <Screens />
-          </FiltersProvider>
-        </PortfolioProvider>
+        <LockProvider>
+          <PortfolioProvider>
+            <FiltersProvider>
+              <Screens />
+            </FiltersProvider>
+          </PortfolioProvider>
+        </LockProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
     </GestureHandlerRootView>

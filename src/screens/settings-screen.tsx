@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Fact, Screen, Section } from '@/components/layout';
+import { LockSettings } from '@/components/lock-settings';
 import { NewsSettings } from '@/components/news-settings';
 import { Notice } from '@/components/notice';
 import { UpdateNotice } from '@/components/update-notice';
@@ -169,6 +170,7 @@ export function SettingsScreen() {
       <UpdateNotice />
       <ExchangeRates />
       <YourData />
+      <LockSettings />
       <NewsSettings />
       <About />
     </Screen>
