@@ -161,12 +161,17 @@ try {
     await started.adb('push', join(ROOT, 'e2e/fixtures/investments.csv'), target);
     await started.adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_file', '--arg', target);
   });
-  const flows = await run(
+  const maestroTest = (output, flows) => run(
     maestro,
-    ['--device', started.serial, 'test', '--test-output-dir', '.verify/maestro', '.maestro'],
+    ['--device', started.serial, 'test', '--test-output-dir', `.verify/${output}`, flows],
     { env: { ANDROID_HOME: sdk, MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true' }, show: true },
   );
-  if (flows.code !== 0) throw new Error('A Maestro flow failed. Pictures and logs: .verify');
+  const flows = await maestroTest('maestro', '.maestro');
+  // Last, because with a PIN the emulator locks itself when its screen turns off.
+  const pin = await started.adb('shell', 'locksettings', 'set-pin', '1234');
+  if (pin.code !== 0) throw new Error(pin.output);
+  const locked = await maestroTest('maestro-with-a-pin', '.maestro/with-a-pin');
+  if (flows.code !== 0 || locked.code !== 0) throw new Error('A Maestro flow failed. Pictures and logs: .verify');
   console.log('\nverify:native passed');
 } catch (error) {
   console.error(`\nverify:native failed\n${String(error.message).slice(-6000)}`);

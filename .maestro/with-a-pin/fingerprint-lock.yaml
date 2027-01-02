@@ -1,0 +1,43 @@
+appId: com.fr0gs.portfolio.dev
+name: The app asks for the fingerprint or PIN after it is closed, until that is turned off
+---
+# The emulator has the PIN 1234 and no fingerprint, so Android asks for the PIN.
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: Fingerprint lock
+    centerElement: true
+- tapOn: Fingerprint lock
+- assertVisible: Turn on the fingerprint lock
+- inputText: "1234"
+- pressKey: Enter
+- assertNotVisible: Turn on the fingerprint lock
+- takeScreenshot: lock-settings
+- stopApp
+- launchApp
+- assertVisible: Unlock Kogu
+- assertNotVisible: These are invented investments.*
+- back
+- assertVisible: Kogu is locked
+- takeScreenshot: locked
+- tapOn: Unlock
+- assertVisible: Unlock Kogu
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible: These are invented investments.*
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element: Fingerprint lock
+    centerElement: true
+- tapOn: Fingerprint lock
+- assertVisible: Turn off the fingerprint lock
+- inputText: "1234"
+- pressKey: Enter
+- assertNotVisible: Turn off the fingerprint lock
+- stopApp
+- launchApp
+- assertVisible: These are invented investments.*
