@@ -22,3 +22,12 @@ name: The graphs of the demo data are on the Insights tab
     element: No current value
     timeout: 60000
 - takeScreenshot: insights-valuation-age
+# The layout of the chart is measured by the phone.
+- scrollUntilVisible:
+    element: Over time
+    direction: UP
+    timeout: 60000
+- tapOn: Over time
+- assertVisible: Value over time
+- assertVisible: Value and received
+- takeScreenshot: insights-over-time
