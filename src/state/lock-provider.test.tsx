@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
+import { LockCover } from '@/components/lock-cover';
 import { authenticate, canAuthenticate } from '@/lock/authenticate';
 import { isLockOn, saveLock } from '@/lock/saved-lock';
 
@@ -45,6 +46,12 @@ const start = () =>
       <Investments />
     </LockProvider>,
   );
+
+// React Native loads its components when they are first used. Without a cache, as on GitHub, compiling
+// those of the lock screen takes longer than one test may.
+beforeAll(async () => {
+  await render(<LockCover isLocked onUnlocked={() => {}} />);
+}, 60_000);
 
 beforeEach(() => {
   jest.resetAllMocks();
