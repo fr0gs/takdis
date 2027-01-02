@@ -1,31 +1,29 @@
 import { router, Stack } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View, type TextInputProps } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, type TextInputProps } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
 import { CountryPicker } from '@/components/country-picker';
 import { Field } from '@/components/field';
 import { IndustryTags } from '@/components/industry-tags';
 import { Fact, Screen, Section } from '@/components/layout';
 import { LINK_INPUT } from '@/components/link-input';
 import { Notice } from '@/components/notice';
+import { StatusPicker } from '@/components/status-picker';
 import { useAction } from '@/components/use-action';
 import { toIsoDate } from '@/portfolio/dates';
 import { editInvestment, editValues } from '@/portfolio/edit';
 import { formatMoney } from '@/portfolio/format';
 import { industryChoices, industryNamed } from '@/portfolio/industries';
+import { isHeld } from '@/portfolio/totals';
 import {
   PLATFORM_LABELS,
-  STATUS_LABELS,
-  STATUSES,
   type EditableField,
   type Investment,
 } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
-import { spacing } from '@/theme';
 
 const BY_HAND = 'Set by hand';
 const DATE_HINT = 'YYYY-MM-DD or DD/MM/YYYY';
@@ -33,7 +31,7 @@ const DATE_HINT = 'YYYY-MM-DD or DD/MM/YYYY';
 const NUMBER: TextInputProps = { inputMode: 'decimal' };
 
 function Form({ investment }: { investment: Investment }) {
-  const { investments, updateInvestments } = usePortfolio();
+  const { investments, histories, updateInvestments } = usePortfolio();
   const { busy, result, run } = useAction();
   const [values, setValues] = useState(() => editValues(investment));
   const [tried, setTried] = useState(false);
@@ -43,7 +41,12 @@ function Form({ investment }: { investment: Investment }) {
   const typed = newIndustry.trim()
     ? { ...values, industry: industryNamed(newIndustry, industries) }
     : values;
-  const checked = editInvestment(investment, typed, toIsoDate(new Date()));
+  const checked = editInvestment(
+    investment,
+    typed,
+    toIsoDate(new Date()),
+    histories[investment.id]?.at(-2)?.date,
+  );
   // Errors wait for the first press on Save, so that they don't appear halfway through typing.
   const errors = tried && !checked.ok ? checked.errors : {};
   const { currency } = investment;
@@ -94,24 +97,18 @@ function Form({ investment }: { investment: Investment }) {
         {input('instrument', 'Instrument')}
       </Section>
       <Section title="Value">
+        <AppText variant="small" tone="mutedText">
+          {isHeld(investment)
+            ? 'Changes here correct the last value. If it went up or down, go back and use New value.'
+            : 'Changes here correct the last value.'}
+        </AppText>
         {input('currentValue', `Current value (${currency})`, NUMBER)}
         {input('valuationDate', 'Valuation date', { placeholder: DATE_HINT })}
-        <View style={styles.status}>
-          <AppText variant="small" tone="mutedText">
-            {titled('status', 'Status')}
-          </AppText>
-          <View style={styles.chips} role="radiogroup" aria-label="Status">
-            {STATUSES.map((status) => (
-              <Chip
-                key={status}
-                role="radio"
-                label={STATUS_LABELS[status]}
-                selected={values.status === status}
-                onPress={() => set('status', status)}
-              />
-            ))}
-          </View>
-        </View>
+        <StatusPicker
+          label={titled('status', 'Status')}
+          value={values.status}
+          onChange={(status) => set('status', status)}
+        />
         {input('proceeds', `Money received (${currency})`, NUMBER)}
       </Section>
       <Section title="Details">
@@ -171,8 +168,4 @@ export function EditScreen({ id }: { id: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  status: { gap: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+const styles = StyleSheet.create({ fill: { flex: 1 } });

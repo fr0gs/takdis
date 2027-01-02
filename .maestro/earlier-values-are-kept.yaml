@@ -1,0 +1,30 @@
+appId: com.fr0gs.portfolio.dev
+name: The values before a new one are still there after the app is closed
+---
+- launchApp:
+    clearState: true
+- tapOn: Load demo data
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- scrollUntilVisible:
+    element: New value for the round of.*
+- tapOn: New value for the round of.*
+- tapOn: New value \(EUR\)
+- inputText: '1800'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Add value
+- tapOn: Add value
+- assertVisible: .*1,800.*
+- stopApp
+- launchApp
+- tapOn:
+    id: tab-investments
+- tapOn: Casa Tejado Solar
+- scrollUntilVisible:
+    element: New value for the round of.*
+- tapOn: New value for the round of.*
+- scrollUntilVisible:
+    element: .*1,536.*
+- assertVisible: .*1,800.*

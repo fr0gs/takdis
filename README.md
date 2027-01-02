@@ -75,6 +75,24 @@ The export has two columns for this. `download_date` is the date that the platfo
 instead of adding one. `hand_edited` lists what was set by hand. With both, deleting everything and
 importing the export brings it all back. Leave `download_date` empty on a row you add yourself.
 
+## When a value goes up or down
+
+The app keeps what each round was worth over time. So there are two ways to change a value:
+
+- **New value**, under the current value of a round, is for when it is worth more or less than
+  before. It asks for the day, and what the round was worth until then stays in its history.
+- **Edit** is for a mistake. It replaces the last value, and the wrong one is not kept.
+
+An import decides by itself, and the preview says which of the two it will be:
+
+- A **platform's download** with another value or status adds it, from the day of the import, because
+  the file has no valuation dates.
+- **Your own CSV file** adds a value when its `valuation_date` is newer than the one in the app.
+  Otherwise it is a correction.
+
+The history starts with the values that were there when this version was installed. It is not in the
+CSV export, and deleting an investment deletes its history.
+
 ## Deleting an investment
 
 On **Investments**, swipe a company to the left and tap **Delete**. With a search or filters on, only

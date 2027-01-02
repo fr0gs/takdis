@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { HistoryEntry } from '@/portfolio/history';
 import type { EditableField, ExchangeRates, Investment, Rates } from '@/portfolio/types';
 
 import type { PortfolioStorage } from './types';
@@ -46,6 +47,20 @@ const MIGRATIONS = [
    UPDATE investments SET downloadDate = date;`,
   `ALTER TABLE investments ADD COLUMN campaignLink TEXT NOT NULL DEFAULT '';
    ALTER TABLE investments ADD COLUMN companyWebsite TEXT NOT NULL DEFAULT '';`,
+  // Starts with the values that are there. Without a valuation date they count from today.
+  `CREATE TABLE history (
+     investmentId TEXT NOT NULL,
+     position INTEGER NOT NULL,
+     date TEXT NOT NULL,
+     currentValue REAL,
+     status TEXT NOT NULL,
+     proceeds REAL,
+     PRIMARY KEY (investmentId, position)
+   );
+   INSERT INTO history (investmentId, position, date, currentValue, status, proceeds)
+     SELECT id, 0, COALESCE(valuationDate, date('now', 'localtime')), currentValue, status, proceeds
+     FROM investments
+     WHERE currentValue IS NOT NULL OR status <> 'active' OR proceeds IS NOT NULL;`,
 ];
 
 const FIELDS = [
@@ -70,6 +85,8 @@ const FIELDS = [
   'edited',
   'isDemo',
 ] as const satisfies readonly (keyof Investment)[];
+
+const FORGET_DELETED = 'DELETE FROM history WHERE investmentId NOT IN (SELECT id FROM investments)';
 
 type InvestmentRow = Omit<Investment, 'edited' | 'isDemo'> & { edited: string; isDemo: number };
 
@@ -114,10 +131,21 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
         isDemo: row.isDemo === 1,
       }));
     },
-    async saveInvestments(investments, { removeDemo }) {
+    async getHistories() {
+      const db = await database();
+      const rows = await db.getAllAsync<HistoryEntry & { investmentId: string }>(
+        `SELECT investmentId, date, currentValue, status, proceeds FROM history
+         ORDER BY investmentId, position`,
+      );
+      const histories: Record<string, HistoryEntry[]> = {};
+      for (const { investmentId, ...entry } of rows) (histories[investmentId] ??= []).push(entry);
+      return histories;
+    },
+    async saveInvestments(investments, { removeDemo, histories = {} }) {
       const db = await database();
       await db.withTransactionAsync(async () => {
         if (removeDemo) await db.runAsync('DELETE FROM investments WHERE isDemo = 1', []);
+        await db.runAsync(FORGET_DELETED, []);
         for (const investment of investments) {
           await db.runAsync(
             `INSERT OR REPLACE INTO investments (${FIELDS.join(', ')})
@@ -129,19 +157,31 @@ export function createSqliteStorage(open: () => Promise<Database>): PortfolioSto
             }),
           );
         }
+        for (const [id, entries] of Object.entries(histories)) {
+          await db.runAsync('DELETE FROM history WHERE investmentId = ?', [id]);
+          for (const [position, { date, currentValue, status, proceeds }] of entries.entries()) {
+            await db.runAsync(
+              `INSERT INTO history (investmentId, position, date, currentValue, status, proceeds)
+               VALUES (?, ?, ?, ?, ?, ?)`,
+              [id, position, date, currentValue, status, proceeds],
+            );
+          }
+        }
       });
     },
     async deleteInvestments(which) {
       const db = await database();
-      // One statement, so that either all of them go or none does.
-      if (which === 'all') await db.runAsync('DELETE FROM investments', []);
-      else if (which === 'demo') await db.runAsync('DELETE FROM investments WHERE isDemo = 1', []);
-      else {
-        await db.runAsync(
-          `DELETE FROM investments WHERE id IN (${which.map(() => '?').join(', ')})`,
-          [...which],
-        );
-      }
+      await db.withTransactionAsync(async () => {
+        if (which === 'all') await db.runAsync('DELETE FROM investments', []);
+        else if (which === 'demo') await db.runAsync('DELETE FROM investments WHERE isDemo = 1', []);
+        else {
+          await db.runAsync(
+            `DELETE FROM investments WHERE id IN (${which.map(() => '?').join(', ')})`,
+            [...which],
+          );
+        }
+        await db.runAsync(FORGET_DELETED, []);
+      });
     },
     async getRates() {
       const db = await database();

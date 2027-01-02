@@ -44,7 +44,7 @@ export function heldValue(investment: Investment): number {
 }
 
 /** All of it, or the part that was not sold. */
-export function isHeld({ status }: Investment): boolean {
+export function isHeld({ status }: Pick<Investment, 'status'>): boolean {
   return status === 'active' || status === 'partially_exited';
 }
 

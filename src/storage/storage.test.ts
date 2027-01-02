@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
+import { toIsoDate } from '@/portfolio/dates';
 import { demoInvestments } from '@/portfolio/demo-data';
 
 import { createMemoryStorage } from './memory';
@@ -103,6 +104,36 @@ describe.each([
     expect(await storage.getInvestments()).toEqual([]);
   });
 
+  test('keeps the history of each investment, until that is deleted', async () => {
+    const storage = create();
+    const [a, b] = [real[0]!, real[1]!];
+    const old = { date: '2025-01-01', currentValue: 10, status: 'active' as const, proceeds: null };
+    const exit = { date: '2025-01-01', currentValue: null, status: 'exited' as const, proceeds: 5 };
+    await storage.saveInvestments([a, b], {
+      removeDemo: false,
+      histories: { [a.id]: [old], [b.id]: [old] },
+    });
+    await storage.saveInvestments([a], { removeDemo: false, histories: { [a.id]: [old, exit] } });
+    expect(await storage.getHistories()).toEqual({ [a.id]: [old, exit], [b.id]: [old] });
+    await storage.saveInvestments([a], { removeDemo: false });
+    expect((await storage.getHistories())[a.id]).toEqual([old, exit]);
+    await storage.deleteInvestments([a.id]);
+    expect(await storage.getHistories()).toEqual({ [b.id]: [old] });
+    await storage.saveInvestments([b], { removeDemo: false, histories: { [b.id]: [] } });
+    expect(await storage.getHistories()).toEqual({});
+  });
+
+  test('forgets the history of demo data with the demo data', async () => {
+    const storage = create();
+    const entry = { date: '2025-01-01', currentValue: 1, status: 'active' as const, proceeds: null };
+    await storage.saveInvestments(demo, {
+      removeDemo: false,
+      histories: { [demo[0]!.id]: [entry] },
+    });
+    await storage.saveInvestments(real, { removeDemo: true });
+    expect(await storage.getHistories()).toEqual({});
+  });
+
   test('remembers and replaces exchange rates', async () => {
     const storage = create();
     const first = { rates: { GBP: 1.17, USD: 0.92 }, date: '2026-03-01', fetchedAt: 1_700_000_000_000 };
@@ -131,7 +162,8 @@ describe('sqlite storage only', () => {
 
   test('keeps rates typed in an older version, without a date', async () => {
     const db = new DatabaseSync(':memory:');
-    db.exec(`CREATE TABLE investments (id TEXT PRIMARY KEY NOT NULL, date TEXT NOT NULL);
+    db.exec(`CREATE TABLE investments (id TEXT PRIMARY KEY NOT NULL, date TEXT NOT NULL,
+        currentValue REAL, valuationDate TEXT, status TEXT NOT NULL, proceeds REAL);
       CREATE TABLE rates (currency TEXT PRIMARY KEY NOT NULL, euros REAL NOT NULL);
       INSERT INTO rates VALUES ('GBP', 1.15);
       PRAGMA user_version = 1;`);
@@ -165,6 +197,26 @@ describe('sqlite storage only', () => {
     });
     await storage.saveInvestments([{ ...investment!, edited: ['date'] }], { removeDemo: false });
     expect((await storage.getInvestments())[0]?.edited).toEqual(['date']);
+  });
+
+  test('starts the history with the values that are already there', async () => {
+    const db = new DatabaseSync(':memory:');
+    const [dated, undated, unknown] = [
+      { ...real[0]!, currentValue: 10, valuationDate: '2025-01-01' },
+      { ...real[1]!, currentValue: 20, valuationDate: null },
+      { ...real[2]!, currentValue: null, valuationDate: null, status: 'active' as const, proceeds: null },
+    ];
+    await createSqliteStorage(async () => nodeDatabase(db)).saveInvestments(
+      [dated, undated, unknown],
+      { removeDemo: false },
+    );
+    // The database as the last release left it.
+    db.exec('DROP TABLE history; PRAGMA user_version = 4;');
+    const histories = await createSqliteStorage(async () => nodeDatabase(db)).getHistories();
+    expect(histories).toEqual({
+      [dated.id]: [expect.objectContaining({ date: '2025-01-01', currentValue: 10 })],
+      [undated.id]: [expect.objectContaining({ date: toIsoDate(new Date()), currentValue: 20 })],
+    });
   });
 
   test('refuses data from a newer version of the app', async () => {

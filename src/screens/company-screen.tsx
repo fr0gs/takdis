@@ -13,7 +13,7 @@ import type { Company } from '@/portfolio/companies';
 import { deletionQuestion } from '@/portfolio/delete';
 import { formatDate, formatMoney, formatNumber, plural } from '@/portfolio/format';
 import { linkHost } from '@/portfolio/links';
-import { eurRates, totalMoney } from '@/portfolio/totals';
+import { eurRates, isHeld, totalMoney } from '@/portfolio/totals';
 import { PLATFORM_LABELS, STATUS_LABELS, type Investment } from '@/portfolio/types';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing, TOUCH_SIZE, useTheme } from '@/theme';
@@ -25,7 +25,7 @@ function RoundButton({
   round,
   onPress,
 }: {
-  title: 'Edit' | 'Delete';
+  title: 'Edit' | 'Delete' | 'New value';
   icon: IconName;
   tone: 'accent' | 'negative';
   round: Investment;
@@ -35,7 +35,7 @@ function RoundButton({
   return (
     <Pressable
       role="button"
-      aria-label={`${title} the round of ${formatDate(round.date)}`}
+      aria-label={`${title} ${title === 'New value' ? 'for ' : ''}the round of ${formatDate(round.date)}`}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
@@ -96,6 +96,15 @@ function Round({ company, round }: { company: Company; round: Investment }) {
         <Fact label="Share price">{`${formatNumber(sharePrice)} ${currency}`}</Fact>
       )}
       <Fact label="Current value">{currentValueText(round)}</Fact>
+      {isHeld(round) ? (
+        <RoundButton
+          title="New value"
+          icon="add"
+          tone="accent"
+          round={round}
+          onPress={() => router.push({ pathname: '/value', params: { id: round.id } })}
+        />
+      ) : null}
       {proceeds === null ? null : <Fact label="Received">{formatMoney(proceeds, currency)}</Fact>}
       {money ? (
         <Fact label="Gain or loss">

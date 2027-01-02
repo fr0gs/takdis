@@ -1,3 +1,4 @@
+import { isSameWorth } from './history';
 import { purchaseKey, type ValidRow } from './import-csv';
 import { EDITABLE_FIELDS, type EditableField, type Investment } from './types';
 
@@ -9,6 +10,8 @@ export interface PlannedRow extends ValidRow {
   changes: (keyof Investment)[];
   /** Fields set by hand that stay as they are, although the file says something else. */
   kept: EditableField[];
+  /** For updates: it is worth something else now, rather than that what is stored was wrong. */
+  newValue: boolean;
 }
 
 type IsMatch = (stored: Investment, row: ValidRow) => boolean;
@@ -122,6 +125,17 @@ function changedFields(next: Investment, current: Investment): (keyof Investment
   return visible.length > 0 ? visible : changes;
 }
 
+/**
+ * A download always has the latest from the platform. The app's own file can also be a correction,
+ * so only a newer valuation date makes its value a new one.
+ */
+function isNewValue(row: ValidRow, next: Investment, current: Investment): boolean {
+  if (row.merge) return !isSameWorth(next, current);
+  if (next.valuationDate === null) return false;
+  if (current.valuationDate === null) return next.currentValue !== current.currentValue;
+  return next.valuationDate > current.valuationDate;
+}
+
 /** Compares a file with what is stored. Demo rows don't count: a real import replaces them. */
 export function planImport(
   stored: readonly Investment[],
@@ -136,11 +150,19 @@ export function planImport(
       // A stored investment that got its date later still has the id of an undated one.
       let { id } = row.investment;
       while (taken.has(id)) id += '+';
-      return { ...row, investment: { ...row.investment, id }, action: 'add', changes: [], kept: [] };
+      return {
+        ...row,
+        investment: { ...row.investment, id },
+        action: 'add',
+        changes: [],
+        kept: [],
+        newValue: false,
+      };
     }
     const { investment, kept } = combine(row, current);
     const changes = changedFields(investment, current);
     const action = changes.length > 0 ? 'update' : 'unchanged';
-    return { ...row, investment, action, changes, kept };
+    const newValue = isNewValue(row, investment, current);
+    return { ...row, investment, action, changes, kept, newValue };
   });
 }
