@@ -34,17 +34,18 @@ function Steps({
   color: string;
   testID: string;
 }) {
+  const half = Math.floor(thickness / 2);
   return points.slice(1).map((point, index) => {
     const before = points[index]!;
-    const top = Math.min(before.y, point.y) - thickness / 2;
+    const top = Math.min(before.y, point.y) - half;
     return (
       <View key={index} style={styles.line} testID={testID}>
         <View
           style={[
             styles.line,
             {
-              left: before.x - thickness / 2,
-              top: before.y - thickness / 2,
+              left: before.x - half,
+              top: before.y - half,
               width: point.x - before.x + thickness,
               height: thickness,
               backgroundColor: color,
@@ -55,7 +56,7 @@ function Steps({
           style={[
             styles.line,
             {
-              left: point.x - thickness / 2,
+              left: point.x - half,
               top,
               width: thickness,
               height: Math.abs(point.y - before.y) + thickness,
@@ -94,9 +95,11 @@ export function StepChart({
   const plot = Math.max(width - AXIS_WIDTH - DOT, 0);
 
   // Everything is on one day at first, and then it is at the right, which is today.
+  // Rounded, because a thin line between two pixels is drawn thicker than one on a pixel.
   const x = (date: string) =>
-    DOT / 2 + (days > 0 ? ((dayNumber(date) - first) / days) * plot : plot);
-  const y = (amount: number) => (1 - (amount - lowest) / (highest - lowest)) * HEIGHT;
+    DOT / 2 + Math.round(days > 0 ? ((dayNumber(date) - first) / days) * plot : plot);
+  const y = (amount: number) =>
+    Math.round((1 - (amount - lowest) / (highest - lowest)) * HEIGHT);
 
   const invested = points.map((point) => ({ x: x(point.date), y: y(point.invested) }));
   const worth = points.flatMap((point) =>
@@ -136,8 +139,10 @@ export function StepChart({
       ))}
       {width > 0 ? (
         <View style={styles.plot}>
-          <View style={[styles.cursor, { left: markedX, backgroundColor: colors.mutedText }]} />
-          <Steps points={invested} thickness={1.5} color={colors.mutedText} testID="invested-step" />
+          {selected < points.length - 1 ? (
+            <View style={[styles.cursor, { left: markedX, backgroundColor: colors.mutedText }]} />
+          ) : null}
+          <Steps points={invested} thickness={1} color={colors.mutedText} testID="invested-step" />
           <Steps points={worth} thickness={3} color={colors.data} testID="worth-step" />
           {[
             { amount: marked.invested, color: colors.mutedText },

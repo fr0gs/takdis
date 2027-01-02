@@ -47,7 +47,7 @@ function Day({ point, currency }: { point: TimelinePoint; currency: Currency }) 
       label: 'Invested',
       text: formatMoney(point.invested, currency),
       color: colors.mutedText,
-      height: 1.5,
+      height: 1,
     },
   ];
   return (

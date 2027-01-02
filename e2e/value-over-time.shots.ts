@@ -29,11 +29,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByLabel('New value (EUR)').fill(value);
       await page.getByLabel('From', { exact: true }).fill(date);
       await page.getByRole('button', { name: 'Add value' }).click();
-      await expect(page.getByTestId('chart-day')).toBeVisible();
+      await expect(page.getByTestId('chart-day').last()).toBeVisible();
     }
     await page.getByRole('heading', { name: 'Value over time' }).last().evaluate((element) => element.scrollIntoView());
     await shot('time-3-company');
-    await page.getByRole('radio', { name: '3 months' }).click();
+    await page.getByRole('radio', { name: '3 months' }).last().click();
     await shot('time-4-company-3-months');
   });
 }
