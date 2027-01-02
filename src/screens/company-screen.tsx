@@ -9,12 +9,15 @@ import { ExternalLink } from '@/components/external-link';
 import { GainText } from '@/components/gain-text';
 import { Icon, type IconName } from '@/components/icon';
 import { Divider, Fact, Screen, Section } from '@/components/layout';
+import { VALUE_CHART_ABOUT, ValueChart } from '@/components/value-chart';
 import type { Company } from '@/portfolio/companies';
+import { toIsoDate } from '@/portfolio/dates';
 import { deletionQuestion } from '@/portfolio/delete';
 import { formatDate, formatMoney, formatNumber, plural } from '@/portfolio/format';
 import { linkHost } from '@/portfolio/links';
 import { eurRates, isHeld, totalMoney } from '@/portfolio/totals';
 import { PLATFORM_LABELS, STATUS_LABELS, type Investment } from '@/portfolio/types';
+import { valueOverTime } from '@/portfolio/value-over-time';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing, TOUCH_SIZE, useTheme } from '@/theme';
 
@@ -121,7 +124,7 @@ function Round({ company, round }: { company: Company; round: Investment }) {
 }
 
 export function CompanyScreen({ companyKey }: { companyKey: string }) {
-  const { companies, investments, rates } = usePortfolio();
+  const { companies, investments, histories, rates } = usePortfolio();
   const company = companies.find(({ key }) => key === companyKey);
   // Its last round was deleted from this screen, so there is nothing left to show here.
   const [wasThere] = useState(company !== undefined);
@@ -143,6 +146,15 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
     );
   }
 
+  const usableRates = eurRates(investments, rates);
+  // Without any value there is only what was paid, which the rounds already say.
+  const timelines = valueOverTime(
+    company.rounds,
+    histories,
+    usableRates,
+    'EUR',
+    toIsoDate(new Date()),
+  ).filter(({ points }) => points.some(({ worth }) => worth !== null));
   const about = [company.industry, company.country].filter(Boolean).join(' · ');
   return (
     <Screen>
@@ -151,7 +163,7 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
         {about ? <AppText tone="mutedText">{about}</AppText> : null}
         {/* Keyed, so that the form of one company is never left open on another. */}
         <CompanyWebsite key={company.key} company={company} />
-        {totalMoney(company.rounds, eurRates(investments, rates)).map((money) => (
+        {totalMoney(company.rounds, usableRates).map((money) => (
           <View key={money.currency}>
             <AppText variant="hero" numberOfLines={1} adjustsFontSizeToFit>
               {formatMoney(money.value, money.currency)}
@@ -161,6 +173,16 @@ export function CompanyScreen({ companyKey }: { companyKey: string }) {
           </View>
         ))}
       </Section>
+      {timelines.length > 0 ? (
+        <Section title="Value over time">
+          <AppText variant="small" tone="mutedText">
+            {VALUE_CHART_ABOUT}
+          </AppText>
+          {timelines.map((timeline) => (
+            <ValueChart key={timeline.currency} timeline={timeline} />
+          ))}
+        </Section>
+      ) : null}
       <Section title={plural(company.rounds.length, 'round')}>
         {company.rounds.map((round, index) => (
           <View key={round.id} style={styles.round}>

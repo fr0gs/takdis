@@ -90,6 +90,13 @@ An import decides by itself, and the preview says which of the two it will be:
 - **Your own CSV file** adds a value when its `valuation_date` is newer than the one in the app.
   Otherwise it is a correction.
 
+The values over time are on two screens: **Insights > Over time** has the whole portfolio, and a
+company has its own chart. Each has the value still held plus money received, next to the money
+invested. The line goes in steps, because nothing is known about the days between two values. A round
+counts as the amount paid until its first value. Today's exchange rates count for every day, so that
+only the companies move the line. A round without a date counts from its first value, or from the
+start of the chart when it has none.
+
 The history starts with the values that were there when this version was installed. It is not in the
 CSV export, and deleting an investment deletes its history.
 

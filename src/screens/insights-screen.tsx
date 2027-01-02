@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,6 +8,8 @@ import { Button } from '@/components/button';
 import { CurrencyPicker } from '@/components/currency-picker';
 import { Screen, Section } from '@/components/layout';
 import { Notice } from '@/components/notice';
+import { TopMenu } from '@/components/top-menu';
+import { VALUE_CHART_ABOUT, ValueChart } from '@/components/value-chart';
 import { toIsoDate } from '@/portfolio/dates';
 import {
   formatDate,
@@ -28,8 +30,14 @@ import {
 } from '@/portfolio/insights';
 import { defaultCurrency } from '@/portfolio/totals';
 import type { Currency } from '@/portfolio/types';
+import { valueOverTime } from '@/portfolio/value-over-time';
 import { usePortfolio } from '@/state/portfolio-provider';
 import { spacing } from '@/theme';
+
+const VIEWS = [
+  { value: 'today', label: 'Today' },
+  { value: 'time', label: 'Over time' },
+] as const;
 
 const AGE_LABELS: Record<ValuationAge, string> = {
   under_6_months: 'Under 6 months',
@@ -150,7 +158,7 @@ function ageBars(groups: AgeGroup[], currency: Currency): Bar[] {
 }
 
 /** One question about the portfolio, answered once per currency while a rate is missing. */
-function Graph({
+function Graph<T extends { currency: Currency }>({
   title,
   about,
   testID,
@@ -160,8 +168,8 @@ function Graph({
   title: string;
   about: string;
   testID: string;
-  views: CurrencyInsights[];
-  children: (view: CurrencyInsights) => ReactNode;
+  views: T[];
+  children: (view: T) => ReactNode;
 }) {
   return (
     <View testID={testID}>
@@ -186,7 +194,8 @@ function AllocationGraph({ groups, currency }: { groups: Allocation[]; currency:
 }
 
 export function InsightsScreen() {
-  const { investments, rates, ratesDate } = usePortfolio();
+  const { investments, histories, rates, ratesDate } = usePortfolio();
+  const view = useLocalSearchParams<{ view?: string }>().view === 'time' ? 'time' : 'today';
   const [chosen, setChosen] = useState<Currency | null>(null);
   const currency = chosen ?? defaultCurrency(investments, rates);
 
@@ -199,98 +208,128 @@ export function InsightsScreen() {
     );
   }
 
+  const today = toIsoDate(new Date());
   const { views, missingRates, valuedAtCost } = buildInsights(
     investments,
     rates,
     currency,
-    toIsoDate(new Date()),
+    today,
   );
   const isConverted =
     missingRates.length === 0 && investments.some((i) => i.currency !== currency);
   return (
-    <Screen insideTabs>
-      <View style={styles.top} testID="insights-top">
-        <View style={styles.header}>
-          <AppText tone="mutedText">Amounts in</AppText>
-          <CurrencyPicker label="Currency of the graphs" value={currency} onChange={setChosen} />
+    <View style={styles.screen}>
+      <TopMenu
+        label="View of the insights"
+        options={VIEWS}
+        value={view}
+        onChange={(next) => router.setParams({ view: next })}
+      />
+      {/* A new one for each view, so that it starts at the top. */}
+      <Screen key={view} insideTabs>
+        <View style={styles.top} testID="insights-top">
+          <View style={styles.header}>
+            <AppText tone="mutedText">Amounts in</AppText>
+            <CurrencyPicker label="Currency of the graphs" value={currency} onChange={setChosen} />
+          </View>
+          {missingRates.length > 0 ? (
+            <Notice
+              action={
+                <Button
+                  title="See exchange rates"
+                  variant="secondary"
+                  onPress={() => router.navigate('/settings')}
+                />
+              }
+            >
+              {`Graphs in ${currency} need a rate for ${missingRates.join(' and ')}, which needs a connection. Until then there is one for each currency paid.`}
+            </Notice>
+          ) : null}
+          {isConverted ? (
+            <AppText variant="small" tone="mutedText">
+              Converted with {ratesDate ? `the rates of ${formatDate(ratesDate)}` : 'your rates'}
+              {view === 'time' ? ', for every day' : ''}.
+            </AppText>
+          ) : null}
+          {valuedAtCost > 0 ? (
+            <AppText variant="small" tone="mutedText">
+              {plural(valuedAtCost, 'investment')} without a current value{' '}
+              {valuedAtCost === 1 ? 'counts' : 'count'} as the amount paid.
+            </AppText>
+          ) : null}
         </View>
-        {missingRates.length > 0 ? (
-          <Notice
-            action={
-              <Button
-                title="See exchange rates"
-                variant="secondary"
-                onPress={() => router.navigate('/settings')}
-              />
-            }
+        {view === 'time' ? (
+          <Graph
+            title="Value over time"
+            about={VALUE_CHART_ABOUT}
+            testID="value-over-time"
+            views={valueOverTime(
+              investments,
+              histories,
+              missingRates.length === 0 ? rates : null,
+              currency,
+              today,
+            )}
           >
-            {`Graphs in ${currency} need a rate for ${missingRates.join(' and ')}, which needs a connection. Until then there is one for each currency paid.`}
-          </Notice>
-        ) : null}
-        {isConverted ? (
-          <AppText variant="small" tone="mutedText">
-            Converted with {ratesDate ? `the rates of ${formatDate(ratesDate)}` : 'your rates'}.
-          </AppText>
-        ) : null}
-        {valuedAtCost > 0 ? (
-          <AppText variant="small" tone="mutedText">
-            {plural(valuedAtCost, 'investment')} without a current value{' '}
-            {valuedAtCost === 1 ? 'counts' : 'count'} as the amount paid.
-          </AppText>
-        ) : null}
-      </View>
-
-      <Graph
-        title="Multiple per company"
-        about="Value still held plus money received, divided by the amount invested. 1.00× is your money back, marked by the line across each bar."
-        testID="multiples"
-        views={views}
-      >
-        {(view) => <Multiples {...view} />}
-      </Graph>
-      <Graph
-        title="Invested per year"
-        about="By the date of each investment."
-        testID="years"
-        views={views}
-      >
-        {(view) => <BarList bars={yearBars(view.years, view.currency)} />}
-      </Graph>
-      <Graph
-        title="Value by industry"
-        about="The current value of what you still hold. Platform downloads don't name an industry."
-        testID="industries"
-        views={views}
-      >
-        {(view) => <AllocationGraph groups={view.industries} currency={view.currency} />}
-      </Graph>
-      <Graph
-        title="Value by country"
-        about="The current value of what you still hold. Platform downloads don't name a country."
-        testID="countries"
-        views={views}
-      >
-        {(view) => <AllocationGraph groups={view.countries} currency={view.currency} />}
-      </Graph>
-      <Graph
-        title="Valuation age"
-        about="What you still hold, by how long ago it was valued."
-        testID="valuation-ages"
-        views={views}
-      >
-        {(view) =>
-          view.valuationAges.length === 0 ? (
-            <AppText tone="mutedText">Nothing is still held.</AppText>
-          ) : (
-            <BarList bars={ageBars(view.valuationAges, view.currency)} />
-          )
-        }
-      </Graph>
-    </Screen>
+            {(timeline) => <ValueChart timeline={timeline} />}
+          </Graph>
+        ) : (
+          <>
+            <Graph
+              title="Multiple per company"
+              about="Value still held plus money received, divided by the amount invested. 1.00× is your money back, marked by the line across each bar."
+              testID="multiples"
+              views={views}
+            >
+              {(view) => <Multiples {...view} />}
+            </Graph>
+            <Graph
+              title="Invested per year"
+              about="By the date of each investment."
+              testID="years"
+              views={views}
+            >
+              {(view) => <BarList bars={yearBars(view.years, view.currency)} />}
+            </Graph>
+            <Graph
+              title="Value by industry"
+              about="The current value of what you still hold. Platform downloads don't name an industry."
+              testID="industries"
+              views={views}
+            >
+              {(view) => <AllocationGraph groups={view.industries} currency={view.currency} />}
+            </Graph>
+            <Graph
+              title="Value by country"
+              about="The current value of what you still hold. Platform downloads don't name a country."
+              testID="countries"
+              views={views}
+            >
+              {(view) => <AllocationGraph groups={view.countries} currency={view.currency} />}
+            </Graph>
+            <Graph
+              title="Valuation age"
+              about="What you still hold, by how long ago it was valued."
+              testID="valuation-ages"
+              views={views}
+            >
+              {(view) =>
+                view.valuationAges.length === 0 ? (
+                  <AppText tone="mutedText">Nothing is still held.</AppText>
+                ) : (
+                  <BarList bars={ageBars(view.valuationAges, view.currency)} />
+                )
+              }
+            </Graph>
+          </>
+        )}
+      </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   top: { gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   view: { gap: spacing.lg },

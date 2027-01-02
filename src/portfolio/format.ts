@@ -4,6 +4,16 @@ export function formatMoney(amount: number, currency: Currency): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
 }
 
+/** For the scale of a chart, where cents would only take up space. */
+export function formatWholeMoney(amount: number, currency: Currency): string {
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 export function formatSignedMoney(amount: number, currency: Currency): string {
   const sign = amount > 0 ? '+' : amount < 0 ? '−' : '';
   return sign + formatMoney(Math.abs(amount), currency);
