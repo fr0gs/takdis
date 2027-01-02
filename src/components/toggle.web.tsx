@@ -15,6 +15,8 @@ export function Toggle({ label, value, onChange }: ToggleProps) {
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.accent, false: colors.border }}
+        // Only react-native-web has it. Without it, the thumb is green.
+        {...{ activeThumbColor: colors.onAccent }}
       />
     </View>
   );

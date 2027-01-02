@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { authenticate, canAuthenticate } from '@/lock/authenticate';
@@ -26,7 +27,9 @@ async function leaveFor(time: number) {
 
 function Investments() {
   const lock = useLock();
-  change = lock.change;
+  useEffect(() => {
+    change = lock.change;
+  });
   return (
     <Text
       ref={() => {
