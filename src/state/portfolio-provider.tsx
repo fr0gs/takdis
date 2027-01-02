@@ -9,8 +9,17 @@ import {
 } from 'react';
 
 import { groupByCompany, type Company } from '@/portfolio/companies';
+import { toIsoDate } from '@/portfolio/dates';
 import { demoInvestments } from '@/portfolio/demo-data';
 import { areRatesFresh, type FetchedRates } from '@/portfolio/exchange-rates';
+import {
+  correction,
+  importedChange,
+  nextHistories,
+  type Change,
+  type Histories,
+} from '@/portfolio/history';
+import type { PlannedRow } from '@/portfolio/plan-import';
 import type { ExchangeRates, Investment, Rates } from '@/portfolio/types';
 import { fetchExchangeRates } from '@/rates/fetch';
 import { useRefreshRates } from '@/rates/use-refresh-rates';
@@ -20,15 +29,19 @@ import type { PortfolioStorage } from '@/storage/types';
 export interface Portfolio {
   investments: Investment[];
   companies: Company[];
+  /** What each investment was worth over time. */
+  histories: Histories;
   rates: Rates;
   /** The day the rates are from, when known. */
   ratesDate: string | null;
   /** True while the example investments are shown. They are never mixed with real ones. */
   isDemo: boolean;
   /** Saves new and changed investments, and removes the example ones. */
-  importInvestments(investments: Investment[]): Promise<void>;
-  /** Saves investments that were changed by hand. */
+  importInvestments(rows: readonly PlannedRow[]): Promise<void>;
+  /** Saves corrections made by hand. They replace the last value in the history. */
   updateInvestments(investments: Investment[]): Promise<void>;
+  /** Saves an investment that is worth something else now. The earlier values stay in its history. */
+  addNewValue(investment: Investment): Promise<void>;
   loadDemo(): Promise<void>;
   deleteInvestments(ids: readonly string[]): Promise<void>;
   deleteAll(): Promise<void>;
@@ -43,6 +56,7 @@ export type PortfolioState =
 
 interface Data {
   investments: Investment[];
+  histories: Histories;
   exchange: ExchangeRates;
 }
 
@@ -52,8 +66,12 @@ const PortfolioContext = createContext<PortfolioState | null>(null);
 
 async function read(storage: PortfolioStorage): Promise<Load> {
   try {
-    const [investments, exchange] = await Promise.all([storage.getInvestments(), storage.getRates()]);
-    return { status: 'ready', data: { investments, exchange } };
+    const [investments, histories, exchange] = await Promise.all([
+      storage.getInvestments(),
+      storage.getHistories(),
+      storage.getRates(),
+    ]);
+    return { status: 'ready', data: { investments, histories, exchange } };
   } catch (error) {
     return { status: 'error', message: error instanceof Error ? error.message : String(error) };
   }
@@ -98,6 +116,7 @@ export function PortfolioProvider({
     }
     const {
       investments,
+      histories,
       exchange: { rates, date: ratesDate },
     } = load.data;
     // What is on screen always comes from storage, so it can't show something that wasn't saved.
@@ -105,17 +124,39 @@ export function PortfolioProvider({
       await write;
       await reload();
     };
+    const save = (changes: readonly Change[], { removeDemo }: { removeDemo: boolean }) => {
+      // Example investments that are about to go have no say in the history of the new ones.
+      const staying = removeDemo ? investments.filter(({ isDemo }) => !isDemo) : investments;
+      return change(
+        storage.saveInvestments(
+          changes.map(({ investment }) => investment),
+          {
+            removeDemo,
+            histories: nextHistories(staying, histories, changes, toIsoDate(new Date())),
+          },
+        ),
+      );
+    };
     return {
       status: 'ready',
       portfolio: {
         investments,
         companies: groupByCompany(investments),
+        histories,
         rates,
         ratesDate,
         isDemo: investments.some((investment) => investment.isDemo),
-        importInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: true })),
-        updateInvestments: (items) => change(storage.saveInvestments(items, { removeDemo: false })),
-        loadDemo: () => change(storage.saveInvestments(demoInvestments(), { removeDemo: true })),
+        importInvestments: (rows) => {
+          const today = toIsoDate(new Date());
+          return save(
+            rows.map((row) => importedChange(row, today)),
+            { removeDemo: true },
+          );
+        },
+        updateInvestments: (items) => save(items.map(correction), { removeDemo: false }),
+        addNewValue: (investment) =>
+          save([{ investment, newValueFrom: investment.valuationDate }], { removeDemo: false }),
+        loadDemo: () => save(demoInvestments().map(correction), { removeDemo: true }),
         deleteInvestments: (ids) => change(storage.deleteInvestments(ids)),
         deleteAll: () => change(storage.deleteInvestments('all')),
         refreshRates,

@@ -39,6 +39,9 @@ const FIELD_NAMES: Record<keyof Investment, string> = {
   isDemo: 'demo',
 };
 
+/** A change of these also changes the history. */
+const WORTH: readonly (keyof Investment)[] = ['currentValue', 'valuationDate', 'status', 'proceeds'];
+
 function FailedRows({ rows }: { rows: FailedRow[] }) {
   if (rows.length === 0) return null;
   return (
@@ -69,7 +72,7 @@ function PlannedRows({ title, rows }: { title: string; rows: PlannedRow[] }) {
   if (rows.length === 0) return null;
   return (
     <Section title={title}>
-      {rows.map(({ line, investment, warnings, changes, kept }) => (
+      {rows.map(({ line, investment, warnings, changes, kept, newValue }) => (
         <View key={line} testID="planned-row">
           <Fact label={investment.company}>
             {formatMoney(investment.amountInvested, investment.currency)}
@@ -80,6 +83,13 @@ function PlannedRows({ title, rows }: { title: string; rows: PlannedRow[] }) {
               ? ` · Changes: ${changes.map((field) => FIELD_NAMES[field]).join(', ')}`
               : ''}
           </AppText>
+          {changes.some((field) => WORTH.includes(field)) ? (
+            <AppText variant="small" tone="mutedText">
+              {newValue
+                ? 'New value: the one before stays in the history'
+                : 'Correction: replaces the last value in the history'}
+            </AppText>
+          ) : null}
           {kept.length > 0 ? (
             <AppText variant="small" tone="mutedText">
               Keeps what you set by hand: {kept.map((field) => FIELD_NAMES[field]).join(', ')}
@@ -127,7 +137,7 @@ function Preview({ parsed }: { parsed: ParsedImport }) {
             busy={busy !== null}
             onPress={() =>
               run('import', async () => {
-                await importInvestments(toSave.map((row) => row.investment));
+                await importInvestments(toSave);
                 router.dismissTo('/investments');
               })
             }
